@@ -1,0 +1,770 @@
+package com.buddyapps.ondarafm
+
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings as AndroidSettings
+import android.widget.Toast
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.core.net.toUri
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.buddyapps.ondarafm.radio.*
+import kotlinx.coroutines.delay
+import java.io.File
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.*
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val model = (application as OndaraApplication).model
+        setContent {
+            val options by model.options.collectAsState()
+            SideEffect {
+                if (options.keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            OndaraTheme(options.theme) { OndaraApp(model, options) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as OndaraApplication).model.probe()
+    }
+}
+
+private enum class Page(val title: Int, val icon: String) {
+    Radio(R.string.radio, "◉"), Stations(R.string.stations, "≡"), Favorites(R.string.favorites, "♡"),
+    Settings(R.string.settings, "⚙"), Diagnostics(R.string.diagnostics, "ⓘ"),
+    Recordings(R.string.recordings, "▣"),
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val night = darkColorScheme(primary = Color(0xFFD8B6FF), onPrimary = Color(0xFF3B1267),
+        primaryContainer = Color(0xFF522987), onPrimaryContainer = Color(0xFFF3E5FF),
+        secondary = Color(0xFF67E3D0), background = Color(0xFF0C0816), surface = Color(0xFF130D20),
+        surfaceContainer = Color(0xFF1E142F), surfaceContainerHigh = Color(0xFF2A1D40),
+        onSurface = Color(0xFFF3EBFF), onSurfaceVariant = Color(0xFFCDC1E0), outline = Color(0xFF877599))
+    val colors = when (theme) {
+        1 -> lightColorScheme(primary = Color(0xFF622AA0), secondary = Color(0xFF0F665C),
+            primaryContainer = Color(0xFFEDE0FF), background = Color(0xFFFAF7FF),
+            surface = Color(0xFFFAF7FF), surfaceContainer = Color(0xFFF0E8F8))
+        2 -> if (android.os.Build.VERSION.SDK_INT >= 31) {
+            if (androidx.compose.foundation.isSystemInDarkTheme()) dynamicDarkColorScheme(context)
+            else dynamicLightColorScheme(context)
+        } else night
+        3 -> night.copy(background = Color.Black, surface = Color.Black, onSurface = Color.White,
+            onSurfaceVariant = Color.White, primary = Color(0xFFE5CAFF), secondary = Color(0xFF96FFF1),
+            surfaceContainer = Color(0xFF1A1327), outline = Color.White)
+        else -> night
+    }
+    MaterialExpressiveTheme(colorScheme = colors, content = content)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OndaraApp(model: RadioModel, options: Options) {
+    val context = LocalContext.current
+    val radio by model.current.collectAsState()
+    val stations by model.stations.collectAsState()
+    val demo by model.simulated.collectAsState()
+    val opening by model.playingJob.collectAsState()
+    val recording by model.recordingActive.collectAsState()
+    val files by model.files.collectAsState()
+    val timer by model.timer.collectAsState()
+    val selected = stations.firstOrNull { it.frequency == radio.frequency }
+    val favorites = stations.filter(Station::favorite).sortedBy(Station::position)
+    var page by rememberSaveable { mutableStateOf(Page.Radio) }
+    var car by rememberSaveable { mutableStateOf(false) }
+    var confirmCar by rememberSaveable { mutableStateOf(false) }
+    var confirmRecord by rememberSaveable { mutableStateOf(false) }
+    var tuneDialog by rememberSaveable { mutableStateOf(false) }
+    var stationEdit by rememberSaveable { mutableStateOf<Int?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    var exportPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val snack = remember { SnackbarHostState() }
+    val radioScroll = rememberScrollState()
+    val showHeaderClock by remember { derivedStateOf { radioScroll.value > 100 } }
+    val json = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        it?.let { model.export(it, csv = false) }
+    }
+    val csv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) {
+        it?.let { model.export(it, csv = true) }
+    }
+    val wav = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
+        val file = exportPath?.let(::File)
+        if (uri != null && file != null) model.export(uri, csv = false, file)
+        exportPath = null
+    }
+    val resources = LocalResources.current
+    LaunchedEffect(model, resources) {
+        model.message.collect { snack.showSnackbar(resources.getString(it)) }
+    }
+    BackHandler(car || page != Page.Radio) {
+        if (car) car = false else page = Page.Radio
+    }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            if (!car) TopAppBar(
+                title = {
+                    if (page == Page.Radio && showHeaderClock) Text(localClock(options), fontWeight = FontWeight.Bold)
+                    else Text(if (page == Page.Radio) stringResource(R.string.app_name) else stringResource(page.title),
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                navigationIcon = {
+                    Box(Modifier.padding(start = 16.dp, end = 6.dp)
+                        .clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 10.dp, vertical = 7.dp)) {
+                        Text("∿", fontSize = 23.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                },
+                actions = {
+                    if (page == Page.Radio) TextButton(onClick = { confirmCar = true }) { Text(stringResource(R.string.car)) }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            val label = stringResource(R.string.more)
+                            Text("⋮", Modifier.semantics { contentDescription = label }, fontSize = 24.sp)
+                        }
+                        DropdownMenu(menu, { menu = false }) {
+                            for (destination in listOf(Page.Diagnostics, Page.Recordings)) {
+                                DropdownMenuItem(text = { Text(stringResource(destination.title)) },
+                                    onClick = { page = destination; menu = false })
+                            }
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            if (!car) NavigationBar {
+                for (destination in listOf(Page.Radio, Page.Stations, Page.Favorites, Page.Settings)) {
+                    NavigationBarItem(selected = page == destination, onClick = { page = destination },
+                        icon = { Text(destination.icon, fontSize = 23.sp) },
+                        label = { Text(stringResource(destination.title), maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(snack) },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (demo) {
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
+                    Text("${stringResource(R.string.demo)} · ${stringResource(R.string.demo_notice)}",
+                        Modifier.fillMaxWidth().padding(10.dp), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            when {
+                car -> CarScreen(radio, selected, favorites, options, opening, { car = false }, model)
+                page == Page.Radio -> MainRadio(radio, selected, favorites, options, opening, recording, model, radioScroll,
+                    tune = { tuneDialog = true }, rename = { stationEdit = radio.frequency },
+                    record = { if (recording) model.stopRecording() else confirmRecord = true },
+                    diagnostics = { page = Page.Diagnostics }, seeFavorites = { page = Page.Favorites })
+                page == Page.Stations -> StationScreen(stations, false, radio, model) { stationEdit = it }
+                page == Page.Favorites -> StationScreen(favorites, true, radio, model) { stationEdit = it }
+                page == Page.Settings -> SettingsScreen(options, timer, demo, model,
+                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") })
+                page == Page.Diagnostics -> Diagnostics(model)
+                page == Page.Recordings -> RecordingsScreen(files) { file ->
+                    exportPath = file.absolutePath
+                    wav.launch(file.name)
+                }
+            }
+        }
+    }
+    if (confirmCar) AlertDialog(
+        onDismissRequest = { confirmCar = false },
+        title = { Text(stringResource(R.string.car)) },
+        text = { Text(stringResource(R.string.car_confirm)) },
+        confirmButton = { TextButton(onClick = { confirmCar = false; car = true }) { Text(stringResource(R.string.activate)) } },
+        dismissButton = { TextButton(onClick = { confirmCar = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (confirmRecord) AlertDialog(
+        onDismissRequest = { confirmRecord = false },
+        title = { Text(stringResource(R.string.record)) },
+        text = { Text(stringResource(R.string.record_confirm)) },
+        confirmButton = { TextButton(onClick = { confirmRecord = false; model.startRecording() }) {
+            Text(stringResource(R.string.record))
+        } },
+        dismissButton = { TextButton(onClick = { confirmRecord = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (tuneDialog) TuneDialog(radio.frequency, Region.all[options.region], { tuneDialog = false }) {
+        model.tune(it)
+        tuneDialog = false
+    }
+    stationEdit?.let { frequency ->
+        EditStation(stations.firstOrNull { it.frequency == frequency } ?: Station(frequency), { stationEdit = null }) { name, list ->
+            model.rename(frequency, name, list)
+            stationEdit = null
+        }
+    }
+}
+
+@Composable
+private fun MainRadio(
+    radio: FmState, current: Station?, favorites: List<Station>, options: Options, opening: Boolean,
+    recording: Boolean, model: RadioModel, scroll: androidx.compose.foundation.ScrollState,
+    tune: () -> Unit, rename: () -> Unit, record: () -> Unit,
+    diagnostics: () -> Unit, seeFavorites: () -> Unit,
+) {
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 680.dp
+        if (wide) {
+            Row(Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.weight(1.4f)) { StationPanel(radio, current, options, false) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Controls(radio, current, opening, false, { model.power(context) }, model)
+                    RadioTools(radio, recording, model, tune, rename, record, diagnostics)
+                    FavoritePreview(favorites, model, seeFavorites)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                StationPanel(radio, current, options, false)
+                Controls(radio, current, opening, false, { model.power(context) }, model)
+                RadioTools(radio, recording, model, tune, rename, record, diagnostics)
+                FavoritePreview(favorites, model, seeFavorites)
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StationPanel(radio: FmState, station: Station?, options: Options, car: Boolean, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme
+    val frequency = frequencyLabel(radio.frequency)
+    val title = stationName(station?.manual, radio.rds, frequency)
+    val quality = radio.signal.quality
+    val route = radio.audioRoute
+    val status = when {
+        radio.scanning -> stringResource(R.string.scanning)
+        !radio.active -> stringResource(R.string.radio_off)
+        quality != null -> stringResource(R.string.signal, quality)
+        else -> stringResource(R.string.signal_na)
+    }
+    val animatedBackground = !car && options.theme == 0
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(if (car) 28.dp else 30.dp),
+        color = if (car) color.surfaceContainer else color.surfaceContainerHigh) {
+        Box {
+            if (animatedBackground) SignalArtwork(Modifier.matchParentSize().align(Alignment.BottomEnd))
+            Column(Modifier.fillMaxWidth().padding(if (car) 20.dp else 18.dp),
+                verticalArrangement = Arrangement.spacedBy(if (car) 4.dp else 9.dp)) {
+                Text(localClock(options), Modifier.align(Alignment.End), fontWeight = FontWeight.Bold,
+                    fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2,
+                    color = color.onSurface)
+                if (!car) {
+                    Text(listOfNotNull("FM", if (radio.rds.pi != null) stringResource(R.string.rds) else null,
+                        radio.signal.stereo?.let { stringResource(if (it) R.string.stereo else R.string.mono) })
+                        .joinToString("  ·  "), color = color.primary, style = MaterialTheme.typography.labelLarge)
+                }
+                Text(title, fontSize = if (car) 43.sp else 36.sp,
+                    lineHeight = if (car) 48.sp else 42.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (station?.manual?.isNotBlank() == true && !car) {
+                    Text(stringResource(R.string.manual_tag), style = MaterialTheme.typography.labelMedium, color = color.onSurfaceVariant)
+                }
+                if (title != frequency) Text(frequency, fontSize = if (car) 24.sp else 31.sp, fontWeight = FontWeight.SemiBold,
+                    color = color.primary)
+                if (!car || radio.active) Text(status, style = MaterialTheme.typography.bodyMedium,
+                    color = if (quality == null) color.onSurfaceVariant else color.secondary)
+                if (!car) {
+                    radio.rds.rt?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    radio.rds.pty?.let { Text(stringResource(R.string.pty, it), style = MaterialTheme.typography.labelMedium) }
+                    if (radio.active) Text(stringResource(R.string.antenna_usb) + " · " + stringResource(routeLabel(route)),
+                        color = color.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    DialTicks(radio.frequency, Region.all[options.region])
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignalArtwork(modifier: Modifier) {
+    Canvas(modifier) {
+        val violet = Color(0xFF9560F1)
+        val center = Offset(size.width * .80f, size.height * .53f)
+        for (ring in 1..4) {
+            drawCircle(violet.copy(alpha = (.22f - ring * .039f).coerceAtLeast(.04f)),
+                radius = size.minDimension * ring * .095f, center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()))
+        }
+        drawCircle(violet.copy(alpha = .7f), size.minDimension * .013f, center)
+        val wave = Path().apply {
+            moveTo(0f, size.height * .87f)
+            cubicTo(size.width * .31f, size.height * .54f, size.width * .59f, size.height * 1.06f,
+                size.width, size.height * .69f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(wave, Brush.linearGradient(listOf(Color.Transparent, violet.copy(alpha = .22f))))
+    }
+}
+
+@Composable
+private fun DialTicks(kHz: Int, region: Region) {
+    val color = MaterialTheme.colorScheme.primary
+    val neutral = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+        for (tick in 0..28) {
+            val x = size.width * tick / 28
+            val h = if (tick % 4 == 0) size.height * .75f else size.height * .35f
+            drawLine(neutral, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1.5.dp.toPx())
+        }
+        val pointer = size.width * (kHz - region.start).toFloat() / (region.end - region.start)
+        drawLine(color, Offset(pointer, 0f), Offset(pointer, size.height), 3.dp.toPx())
+    }
+}
+
+@Composable
+private fun localClock(options: Options): String {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = ZonedDateTime.now()
+            delay(1000)
+        }
+    }
+    val use24 = options.clock == 1 || (options.clock == 0 && android.text.format.DateFormat.is24HourFormat(context))
+    val locale = LocalConfiguration.current.locales[0]
+    return now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "h:mm a", locale))
+}
+
+@Composable
+private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: Boolean, power: () -> Unit, model: RadioModel) {
+    val size = if (car) 64.dp else 52.dp
+    val powered = radio.active || opening
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton("⏮", R.string.previous, Modifier.weight(1f).heightIn(min = size)) {
+                if (car && radio.active) model.seek(-1) else model.step(-1)
+            }
+            Button(onClick = power, modifier = Modifier.weight(1.35f).heightIn(min = size + if (car) 0.dp else 8.dp)) {
+                Icon(
+                    painterResource(if (powered) R.drawable.ic_stop else R.drawable.ic_power),
+                    contentDescription = stringResource(if (powered) R.string.stop else R.string.play),
+                    modifier = Modifier.size(27.dp),
+                )
+            }
+            GlyphButton("⏭", R.string.next, Modifier.weight(1f).heightIn(min = size)) {
+                if (car && radio.active) model.seek(1) else model.step(1)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlyphButton(if (station?.favorite == true) "♥" else "♡",
+                if (station?.favorite == true) R.string.unfavorite else R.string.favorite,
+                Modifier.weight(1f).heightIn(min = size), onClick = { model.favorite(radio.frequency) })
+            GlyphButton(if (radio.muted) "◌" else "♪", if (radio.muted) R.string.unmute else R.string.mute,
+                Modifier.weight(1f).heightIn(min = size), enabled = radio.active, onClick = model::mute)
+        }
+        if (opening) Text(stringResource(R.string.connecting), color = MaterialTheme.colorScheme.secondary)
+    }
+}
+
+@Composable
+private fun GlyphButton(glyph: String, description: Int, modifier: Modifier = Modifier,
+    enabled: Boolean = true, onClick: () -> Unit) {
+    val label = stringResource(description)
+    FilledTonalButton(onClick, modifier, enabled = enabled) {
+        Text(glyph, modifier = Modifier.semantics { contentDescription = label }, fontSize = 22.sp)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RadioTools(radio: FmState, recording: Boolean, model: RadioModel, tune: () -> Unit, rename: () -> Unit,
+    record: () -> Unit, diagnostics: () -> Unit) {
+    val demo by model.simulated.collectAsState()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!radio.active && radio.availability != Availability.Ready) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(stringResource(availabilityLabel(radio.availability)))
+                    TextButton(onClick = diagnostics) { Text(stringResource(R.string.diagnostics)) }
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = tune) { Text(stringResource(R.string.manual)) }
+            OutlinedButton(onClick = rename) { Text(stringResource(R.string.rename)) }
+            if (radio.active) {
+                OutlinedButton(onClick = if (radio.scanning) model::cancelScan else model::scan) {
+                    Text(stringResource(if (radio.scanning) R.string.cancel_scan else R.string.scan))
+                }
+                if (!radio.scanning) {
+                    OutlinedButton(onClick = { model.seek(-1) }) { Text(stringResource(R.string.seek_back)) }
+                    OutlinedButton(onClick = { model.seek(1) }) { Text(stringResource(R.string.seek_forward)) }
+                }
+                if (!demo) OutlinedButton(onClick = record) {
+                    Text(stringResource(if (recording) R.string.recording_stop else R.string.record))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritePreview(favorites: List<Station>, model: RadioModel, onMore: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.favorites), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        if (favorites.isNotEmpty()) TextButton(onClick = onMore) { Text(stringResource(R.string.all)) }
+    }
+    if (favorites.isEmpty()) Text(stringResource(R.string.empty_favorites), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        favorites.take(3).forEach { station ->
+            FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = Modifier.fillMaxWidth()) {
+                Text(station.manual ?: station.rds ?: frequencyLabel(station.frequency), Modifier.weight(1f), maxLines = 2)
+                if (station.manual != null || station.rds != null) Text(frequencyLabel(station.frequency))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
+    opening: Boolean, exit: () -> Unit, model: RadioModel) {
+    val context = LocalContext.current
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val wide = maxWidth >= 600.dp && maxWidth > maxHeight
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                FilledTonalButton(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
+                    Text(stringResource(R.string.exit_car))
+                }
+            }
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    StationPanel(radio, station, options, true, Modifier.weight(1.5f))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Controls(radio, station, opening, true, { model.power(context) }, model)
+                        CarFavorites(favorites, model)
+                    }
+                }
+            } else {
+                StationPanel(radio, station, options, true)
+                Controls(radio, station, opening, true, { model.power(context) }, model)
+                CarFavorites(favorites, model)
+            }
+            if (!radio.active && radio.availability != Availability.Ready) {
+                Text(stringResource(availabilityLabel(radio.availability)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
+    if (favorites.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        favorites.take(3).forEach { station ->
+            FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = Modifier.heightIn(min = 64.dp)) {
+                Text(station.manual ?: station.rds ?: frequencyLabel(station.frequency), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StationScreen(stations: List<Station>, favorites: Boolean, radio: FmState, model: RadioModel, edit: (Int) -> Unit) {
+    var history by rememberSaveable { mutableStateOf(false) }
+    var list by rememberSaveable { mutableStateOf<String?>(null) }
+    val lists = stations.mapNotNull(Station::listName).distinct().sorted()
+    val shown = when {
+        history -> stations.filter { it.visited > 0 }.sortedByDescending(Station::visited)
+        favorites -> stations.filter { list == null || it.listName == list }
+        else -> stations.filter { it.discovered > 0 || it.manual != null || it.favorite }
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        if (!favorites) item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!history, { history = false }, label = { Text(stringResource(R.string.stations)) })
+                FilterChip(history, { history = true }, label = { Text(stringResource(R.string.history)) })
+                if (radio.active) Button(if (radio.scanning) model::cancelScan else model::scan) {
+                    Text(stringResource(if (radio.scanning) R.string.cancel_scan else R.string.scan))
+                }
+            }
+        }
+        if (favorites && lists.isNotEmpty()) item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(list == null, { list = null }, label = { Text(stringResource(R.string.all)) })
+                lists.forEach { name -> FilterChip(list == name, { list = name }, label = { Text(name) }) }
+            }
+        }
+        if (shown.isEmpty()) item {
+            Text(stringResource(when {
+                history -> R.string.empty_history
+                favorites -> R.string.empty_favorites
+                else -> R.string.empty_stations
+            }), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(shown, key = Station::frequency) { station ->
+            val selected = station.frequency == radio.frequency
+            Card(colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text(station.manual ?: station.rds ?: frequencyLabel(station.frequency),
+                        style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (station.manual != null || station.rds != null) Text(frequencyLabel(station.frequency))
+                    station.listName?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        TextButton(onClick = { model.tune(station.frequency) }) { Text(stringResource(R.string.manual)) }
+                        TextButton(onClick = { edit(station.frequency) }) { Text(stringResource(R.string.rename)) }
+                        if (favorites && list == null) {
+                            TextButton(onClick = { model.move(station.frequency, -1) }) { Text(stringResource(R.string.up)) }
+                            TextButton(onClick = { model.move(station.frequency, 1) }) { Text(stringResource(R.string.down)) }
+                        }
+                        TextButton(onClick = { model.favorite(station.frequency) }) {
+                            Text(stringResource(if (station.favorite) R.string.unfavorite else R.string.favorite))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit, csv: () -> Unit) {
+    val usb by model.usb.state.collectAsState()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Choices(R.string.region, listOf(R.string.europe, R.string.americas, R.string.japan), options.region, model::region)
+        Choices(R.string.appearance, listOf(R.string.theme_night, R.string.theme_day, R.string.theme_dynamic, R.string.theme_contrast),
+            options.theme) { model.option(Settings.theme, it) }
+        Choices(R.string.clock, listOf(R.string.clock_system, R.string.clock_24, R.string.clock_12), options.clock) {
+            model.option(Settings.clock, it)
+        }
+        Toggle(R.string.keep_screen, options.keepOn) { model.option(Settings.keepOn, it) }
+        Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0, 15, 30, 60).forEach { minutes ->
+                FilterChip(timer == minutes, { model.setSleep(minutes) }, label = {
+                    Text(if (minutes == 0) stringResource(R.string.sleep_none) else stringResource(R.string.minutes, minutes))
+                })
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = json) { Text(stringResource(R.string.export_json)) }
+            OutlinedButton(onClick = csv) { Text(stringResource(R.string.export_csv)) }
+        }
+        AlarmSettings(usb.availability)
+        if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)
+    }
+}
+
+@Composable
+private fun AlarmSettings(availability: Availability) {
+    val context = LocalContext.current
+    var pending by remember { mutableStateOf(RadioAlarm.scheduled(context)) }
+    var allowed by remember { mutableStateOf(RadioAlarm.allowed(context)) }
+    val hardware = availability == Availability.Ready
+    val error = stringResource(R.string.alarm_error)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        pending = RadioAlarm.scheduled(context)
+        allowed = RadioAlarm.allowed(context)
+    }
+    Text(stringResource(R.string.alarm), style = MaterialTheme.typography.titleMedium)
+    if (!hardware) Text(stringResource(R.string.alarm_usb), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (pending) {
+        OutlinedButton(onClick = { RadioAlarm.cancel(context); pending = false }) {
+            Text(stringResource(R.string.alarm_cancel))
+        }
+    } else if (hardware) {
+        Button(onClick = {
+            if (RadioAlarm.allowed(context)) {
+                val now = ZonedDateTime.now()
+                TimePickerDialog(context, { _, hour, minute ->
+                    pending = RadioAlarm.schedule(context, hour, minute)
+                    if (!pending) Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                }, now.hour, now.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+            } else {
+                permission.launch(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    ("package:" + context.packageName).toUri()))
+            }
+        }) { Text(stringResource(if (allowed) R.string.alarm_set else R.string.alarm_access)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Choices(heading: Int, choices: List<Int>, selected: Int, choose: (Int) -> Unit) {
+    Text(stringResource(heading), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEachIndexed { index, id ->
+            FilterChip(selected == index, { choose(index) }, label = { Text(stringResource(id)) })
+        }
+    }
+}
+
+@Composable
+private fun Toggle(label: Int, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        val description = stringResource(label)
+        Switch(checked, onCheckedChange, Modifier.semantics { contentDescription = description })
+    }
+}
+
+@Composable
+private fun Diagnostics(model: RadioModel) {
+    val usb by model.usb.state.collectAsState()
+    val oem by model.oem.state.collectAsState()
+    val root by model.root.state.collectAsState()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DiagnosticCard(R.string.usb, availabilityLabel(usb.availability))
+        DiagnosticCard(R.string.oem, availabilityLabel(oem.availability))
+        DiagnosticCard(R.string.root, availabilityLabel(root.availability))
+        DiagnosticCard(R.string.audio_output, routeLabel(usb.audioRoute))
+        Button(onClick = model::probe) { Text(stringResource(R.string.check_usb)) }
+        Text(stringResource(R.string.wifi_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun DiagnosticCard(title: Int, detail: Int) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(detail), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun RecordingsScreen(files: List<File>, export: (File) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (files.isEmpty()) item { Text(stringResource(R.string.empty_recordings)) }
+        items(files, key = File::getName) { file ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(file.name)
+                    TextButton(onClick = { export(file) }) { Text(stringResource(R.string.export_wav)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TuneDialog(kHz: Int, region: Region, dismiss: () -> Unit, choose: (Int) -> Unit) {
+    var entry by rememberSaveable { mutableStateOf((kHz / 1000.0).toString()) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.manual)) },
+        text = {
+            Column {
+                OutlinedTextField(entry, { entry = it; invalid = false }, label = { Text(stringResource(R.string.frequency)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true,
+                    isError = invalid)
+                if (invalid) Text(stringResource(R.string.frequency_error), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val value = entry.trim().replace(',', '.').toDoubleOrNull()
+                val freq = value?.takeIf(Double::isFinite)?.let { (it * 1000).roundToInt() }
+                if (freq == null || freq !in region.start..region.end) invalid = true
+                else choose(region.snap(freq))
+            }) { Text(stringResource(R.string.manual)) }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun EditStation(station: Station, dismiss: () -> Unit, save: (String?, String?) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(station.manual.orEmpty()) }
+    var list by rememberSaveable { mutableStateOf(station.listName.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(frequencyLabel(station.frequency)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it.take(100) }, label = { Text(stringResource(R.string.station_name)) })
+                OutlinedTextField(list, { list = it.take(60) }, label = { Text(stringResource(R.string.list_name)) })
+            }
+        },
+        confirmButton = { TextButton(onClick = { save(name.trim().ifBlank { null }, list.trim().ifBlank { null }) }) {
+            Text(stringResource(R.string.save))
+        } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun availabilityLabel(value: Availability) = when (value) {
+    Availability.Ready -> R.string.ready
+    Availability.NoUsbHost -> R.string.no_usb
+    Availability.NoReceiver -> R.string.no_receiver
+    Availability.PermissionNeeded -> R.string.permission_needed
+    Availability.PermissionDenied -> R.string.permission_denied
+    Availability.DriverMissing -> R.string.driver_missing
+    Availability.NoOemApi -> R.string.no_oem
+    Availability.RootDisabled -> R.string.root_disabled
+    Availability.OpenFailed -> R.string.open_failed
+    Availability.Disconnected -> R.string.disconnected
+}
+
+private fun routeLabel(route: AudioRoute) = when (route) {
+    AudioRoute.System -> R.string.audio_system
+    AudioRoute.Speaker -> R.string.audio_speaker
+    AudioRoute.Wired -> R.string.audio_wired
+    AudioRoute.Bluetooth -> R.string.audio_bluetooth
+}

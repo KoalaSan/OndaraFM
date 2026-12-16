@@ -1,0 +1,51 @@
+plugins {
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+android {
+    namespace = "com.buddyapps.ondarafm"
+    compileSdk = 37
+    defaultConfig {
+        applicationId = "com.buddyapps.ondarafm"
+        minSdk = 28
+        targetSdk = 36
+        versionCode = 3
+        versionName = "0.1.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildFeatures { compose = true; buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation(project(":radio"))
+    implementation(libs.activity.compose)
+    implementation(libs.material3)
+    implementation(libs.coroutines)
+    implementation(libs.datastore)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.glance)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.ext)
+}
+
+tasks.register("writeRuntimeComponents") {
+    val runtime = configurations.named("debugRuntimeClasspath")
+    val output = layout.buildDirectory.file("reports/runtime-components.txt")
+    outputs.file(output)
+    outputs.upToDateWhen { false }
+    doLast {
+        val modules = runtime.get().incoming.resolutionResult.allComponents
+            .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+            .map { "${it.group}:${it.module}:${it.version}" }
+            .distinct().sorted()
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(modules.joinToString(separator = "\n", postfix = "\n"))
+        }
+    }
+}

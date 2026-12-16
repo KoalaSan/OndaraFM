@@ -1,0 +1,44 @@
+[
+  {
+    "repo": "vladislav805/RFM-Radio",
+    "branch": "master",
+    "commit": "9e1c14e103e2b44dfa39febe9411f843a5777b3d",
+    "license": "GPL-3.0",
+    "sha256": "4619893c86b19eafc65c95d91f16463318ba661e4ad3c8ec9291f442b795bf2c"
+  },
+  {
+    "repo": "iusmac/RevampedFMRadio",
+    "branch": "qcom",
+    "commit": "f7e0cbbf9cca03993f2e5534e24d7fccfb8d2d08",
+    "license": null,
+    "sha256": "af8e20a890128eeab282c5195b35a9ee468476c5912b4da7e0135ba20ea98ee6"
+  },
+  {
+    "repo": "LineageOS/android_packages_apps_FMRadio",
+    "branch": "lineage-24.0",
+    "commit": "7815e21466c7ac8bc0b2ffe7d7b97f2a15a8b500",
+    "license": null,
+    "sha256": "d58c6c500d170c911bc4209aa642c3c4f50556dacdc0d148e11ea2b7ba009f06"
+  },
+  {
+    "repo": "pantgr/dvb-fm-android",
+    "branch": "main",
+    "commit": "91423212a414c87835ea5b5a39848231a7bb678c",
+    "license": "GPL-2.0",
+    "sha256": "7804ea48965701e9faca05f792351b6072bb7a50fd61bb8d75d5eca4b06fbad8"
+  },
+  {
+    "repo": "android/nowinandroid",
+    "branch": "main",
+    "commit": "2982e63cb691ad49cd009aab43dc206fee6699c2",
+    "license": "Apache-2.0",
+    "sha256": "24a0bc818054c03e0cabae7ba874b0d58767dd048d32faf63244167e2fa0aec9"
+  },
+  {
+    "repo": "android/compose-samples",
+    "branch": "main",
+    "commit": "924e1b5587f54f1a8b48c39aee0f30c2f503f97d",
+    "license": "Apache-2.0",
+    "sha256": "546bf163401c1efb834d21c0be2ecbc3546681b2afeed48141c406d340a83907"
+  }
+]

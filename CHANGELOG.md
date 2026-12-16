@@ -1,0 +1,18 @@
+# Registro de cambios
+
+## 0.1.2 debug
+
+- El botón de encendido y apagado usa iconos vectoriales visibles en el Vivo X300.
+
+## 0.1.1 debug
+
+- El diagnóstico y la disponibilidad de alarmas se basan en el receptor USB real también durante la demostración.
+
+## 0.1.0 debug
+
+- Pantallas de radio, emisoras, historial, favoritos, ajustes, diagnóstico y grabaciones en español e inglés.
+- Receptor USB RTL2832U experimental, demodulación WBFM, PCM con deénfasis regional y decodificación RDS.
+- Modo coche con reloj y controles grandes. Integración con sesión multimedia y rutas de audio del sistema.
+- Favoritos, listas y nombres manuales persistentes. Exportación JSON, CSV y WAV mediante el selector del sistema.
+- Temporizador, alarma condicionada al receptor USB y al permiso de alarmas exactas, y widget de reloj.
+- Modo DEMO de desarrollo y pruebas automatizadas.
