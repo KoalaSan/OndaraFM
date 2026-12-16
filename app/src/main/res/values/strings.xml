@@ -19,13 +19,16 @@
     <string name="mute">Silencio</string>
     <string name="unmute">Activar sonido</string>
     <string name="favorite">Guardar emisora</string>
+    <string name="add_favorite">Añadir a favoritos</string>
+    <string name="station_saved">Emisora guardada.</string>
+    <string name="station_save_error">No se pudo guardar la emisora.</string>
     <string name="unfavorite">Quitar favorito</string>
     <string name="manual">Sintonizar</string>
     <string name="frequency">Frecuencia en MHz</string>
     <string name="save">Guardar</string>
     <string name="rename">Editar emisora</string>
-    <string name="station_name">Nombre manual</string>
-    <string name="list_name">Nombre de lista</string>
+    <string name="station_name">Nombre opcional</string>
+    <string name="list_name">Lista opcional</string>
     <string name="manual_tag">Nombre manual</string>
     <string name="scan">Buscar emisoras</string>
     <string name="cancel_scan">Detener búsqueda</string>
@@ -85,6 +88,7 @@
     <string name="audio_wired">Auriculares con cable</string>
     <string name="audio_bluetooth">Bluetooth</string>
     <string name="export_json">Exportar JSON</string>
+    <string name="export_stations">Exportar emisoras</string>
     <string name="export_csv">Exportar CSV</string>
     <string name="export_wav">Exportar WAV</string>
     <string name="export_done">Archivo guardado.</string>

@@ -1,5 +1,13 @@
 # Verificación de Ondara FM
 
+## Compilación y pruebas de 0.1.3 debug
+
+- Gradle completó `:app:assembleDebug`, `:radio:testDebugUnitTest`, `:app:lintDebug` y `:app:assembleDebugAndroidTest`. Pasaron las seis pruebas unitarias. Lint dio cero errores y ocho advertencias.
+- En el Vivo X300 pasaron las cinco pruebas instrumentadas con AndroidJUnitRunner. Se comprobó el arranque, la carga del controlador ARM64, el manifiesto sin permiso de internet, la reapertura de Room con favoritos reordenados y la reapertura de DataStore con región, tema, reloj, pantalla encendida y frecuencia guardados.
+- Desde Favoritos guardé una frecuencia de prueba con un nombre y una lista. Tras sintonizarla, elegir el reloj de 24 horas, detener el proceso y volver a abrir la app, seguían presentes el favorito, el nombre, la lista, la frecuencia y el formato horario.
+
+El SHA-256 de `ondara-fm-0.1.3-debug.apk` es `a2aa254ac7cc757c85651d3009c54520d3662c60e727507ba6fd8d4a4b1b46e7`. Se verificaron la firma y el alineamiento ZIP de 16 KiB.
+
 ## Compilación de 0.1.2 debug
 
 - `:app:assembleDebug` generó el APK local. Se verificaron la firma, el alineamiento ZIP de 16 KiB y la ausencia del permiso `android.permission.INTERNET` en el manifiesto compilado.
@@ -14,5 +22,6 @@ El SHA-256 de `ondara-fm-0.1.2-debug.apk` es `cc9e8f86d686830b5127706d1ac06b8cff
 - La app arrancó en español y abrió el diagnóstico sin sintonizador USB. En el modo coche vertical mostró el reloj y recorrió los extremos del dial europeo en ambos sentidos, de 87,5 a 108,0 MHz y de vuelta a 87,5 MHz.
 - La demostración mostró su aviso, metadatos RDS simulados y el estado de búsqueda. Durante DEMO, el diagnóstico siguió indicando que faltaba el USB y la alarma quedó condicionada al receptor real.
 - En 0.1.2 se verificaron el arranque y la presentación del icono vectorial de encendido en el equipo.
+- En 0.1.2 se giró la pantalla virtual del Vivo a horizontal con el modo coche abierto. El reloj y la frecuencia quedaron a la izquierda y los controles a la derecha. Se comprobó el salto de 87,5 a 108,0 MHz y el regreso a 87,5 MHz con los botones del dial. El modo coche siguió activo al volver a vertical.
 
-Quedan pendientes la recepción y grabación reales, la desconexión física, la denegación del permiso USB, las pruebas con proceso detenido, los cambios de zona y horario de verano, el modo avión, la escala de fuente al 200 % y la validación en horizontal, tablet y vehículo. La matriz de compatibilidad detalla las vías de recepción y las plataformas de coche.
+Quedan pendientes la recepción y grabación reales, la desconexión física, la denegación del permiso USB, los cambios de zona y horario de verano, el modo avión, la escala de fuente al 200 % y la validación en tablet y vehículo. La matriz de compatibilidad detalla las vías de recepción y las plataformas de coche.

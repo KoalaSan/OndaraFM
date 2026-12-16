@@ -4,8 +4,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,5 +44,57 @@ class DeviceTest {
         instrumentation.waitForIdleSync()
         assertFalse(activity.isFinishing)
         instrumentation.runOnMainSync { activity.finish() }
+    }
+
+    @Test fun favoritesKeepNamesListsAndOrderWhenDatabaseReopens() = runBlocking<Unit> {
+        val name = "ondara-test-${UUID.randomUUID()}.db"
+        try {
+            val database = Room.databaseBuilder(context, OndaraDatabase::class.java, name).build()
+            try {
+                val stations = database.stations()
+                stations.capture(99_300, rds = "RDS TEST")
+                stations.saveFavorite(99_300, "Nombre anterior", null)
+                stations.saveFavorite(101_100, null, null)
+                stations.move(101_100, -1)
+                stations.saveFavorite(99_300, "Nombre guardado", "Lista guardada")
+            } finally {
+                database.close()
+            }
+            val reopened = Room.databaseBuilder(context, OndaraDatabase::class.java, name).build()
+            try {
+                val favorites = reopened.stations().favorites()
+                assertEquals(listOf(101_100, 99_300), favorites.map(Station::frequency))
+                assertEquals("Nombre guardado", favorites.last().manual)
+                assertEquals("Lista guardada", favorites.last().listName)
+                assertEquals("RDS TEST", favorites.last().rds)
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun preferencesSurviveDataStoreRecreation() = runBlocking<Unit> {
+        val file = File(context.cacheDir, "ondara-test-${UUID.randomUUID()}.preferences_pb")
+        var storageScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val original = PreferenceDataStoreFactory.create(scope = storageScope) { file }
+            original.edit {
+                it[Settings.region] = 2
+                it[Settings.theme] = 3
+                it[Settings.clock] = 1
+                it[Settings.keepOn] = true
+                it[Settings.frequency] = 90_400
+            }
+            storageScope.coroutineContext.job.cancelAndJoin()
+            storageScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+            val restored = PreferenceDataStoreFactory.create(scope = storageScope) { file }
+            assertEquals(Options(region = 2, theme = 3, clock = 1, keepOn = true, frequency = 90_400),
+                Settings.options(restored.data.first()))
+        } finally {
+            storageScope.coroutineContext.job.cancelAndJoin()
+            file.delete()
+        }
     }
 }

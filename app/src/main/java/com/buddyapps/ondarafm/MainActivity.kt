@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -121,6 +122,8 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var confirmCar by rememberSaveable { mutableStateOf(false) }
     var confirmRecord by rememberSaveable { mutableStateOf(false) }
     var tuneDialog by rememberSaveable { mutableStateOf(false) }
+    var addFavorite by rememberSaveable { mutableStateOf(false) }
+    var newFavoriteList by rememberSaveable { mutableStateOf<String?>(null) }
     var stationEdit by rememberSaveable { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf(false) }
     var exportPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -202,8 +205,10 @@ private fun OndaraApp(model: RadioModel, options: Options) {
                     tune = { tuneDialog = true }, rename = { stationEdit = radio.frequency },
                     record = { if (recording) model.stopRecording() else confirmRecord = true },
                     diagnostics = { page = Page.Diagnostics }, seeFavorites = { page = Page.Favorites })
-                page == Page.Stations -> StationScreen(stations, false, radio, model) { stationEdit = it }
-                page == Page.Favorites -> StationScreen(favorites, true, radio, model) { stationEdit = it }
+                page == Page.Stations -> StationScreen(stations, false, radio, model,
+                    add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
+                page == Page.Favorites -> StationScreen(favorites, true, radio, model,
+                    add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
                 page == Page.Settings -> SettingsScreen(options, timer, demo, model,
                     { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") })
                 page == Page.Diagnostics -> Diagnostics(model)
@@ -234,9 +239,12 @@ private fun OndaraApp(model: RadioModel, options: Options) {
         model.tune(it)
         tuneDialog = false
     }
-    stationEdit?.let { frequency ->
-        EditStation(stations.firstOrNull { it.frequency == frequency } ?: Station(frequency), { stationEdit = null }) { name, list ->
-            model.rename(frequency, name, list)
+    val editing = stationEdit
+    if (addFavorite || editing != null) {
+        StationDialog(editing, radio.frequency, Region.all[options.region], stations, newFavoriteList,
+            dismiss = { addFavorite = false; stationEdit = null }) { frequency, name, list ->
+            if (editing == null) model.saveFavorite(frequency, name, list) else model.rename(frequency, name, list)
+            addFavorite = false
             stationEdit = null
         }
     }
@@ -518,60 +526,92 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StationScreen(stations: List<Station>, favorites: Boolean, radio: FmState, model: RadioModel, edit: (Int) -> Unit) {
+private fun StationScreen(stations: List<Station>, favorites: Boolean, radio: FmState, model: RadioModel,
+    add: (String?) -> Unit, edit: (Int) -> Unit) {
     var history by rememberSaveable { mutableStateOf(false) }
     var list by rememberSaveable { mutableStateOf<String?>(null) }
     val lists = stations.mapNotNull(Station::listName).distinct().sorted()
+    val activeList = list?.takeIf(lists::contains)
     val shown = when {
         history -> stations.filter { it.visited > 0 }.sortedByDescending(Station::visited)
-        favorites -> stations.filter { list == null || it.listName == list }
+        favorites -> stations.filter { activeList == null || it.listName == activeList }
         else -> stations.filter { it.discovered > 0 || it.manual != null || it.favorite }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        if (!favorites) item {
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!history, { history = false }, label = { Text(stringResource(R.string.stations)) })
-                FilterChip(history, { history = true }, label = { Text(stringResource(R.string.history)) })
-                if (radio.active) Button(if (radio.scanning) model::cancelScan else model::scan) {
+                Button(onClick = { add(activeList) }) { Text(stringResource(R.string.add_favorite)) }
+                if (!favorites && radio.active) OutlinedButton(if (radio.scanning) model::cancelScan else model::scan) {
                     Text(stringResource(if (radio.scanning) R.string.cancel_scan else R.string.scan))
                 }
             }
         }
+        if (!favorites) item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!history, { history = false }, label = { Text(stringResource(R.string.stations)) })
+                FilterChip(history, { history = true }, label = { Text(stringResource(R.string.history)) })
+            }
+        }
         if (favorites && lists.isNotEmpty()) item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(list == null, { list = null }, label = { Text(stringResource(R.string.all)) })
-                lists.forEach { name -> FilterChip(list == name, { list = name }, label = { Text(name) }) }
+                FilterChip(activeList == null, { list = null }, label = { Text(stringResource(R.string.all)) })
+                lists.forEach { name -> FilterChip(activeList == name, { list = name }, label = { Text(name) }) }
             }
         }
         if (shown.isEmpty()) item {
-            Text(stringResource(when {
-                history -> R.string.empty_history
-                favorites -> R.string.empty_favorites
-                else -> R.string.empty_stations
-            }), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Text(stringResource(when {
+                    history -> R.string.empty_history
+                    favorites -> R.string.empty_favorites
+                    else -> R.string.empty_stations
+                }), Modifier.fillMaxWidth().padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        items(shown, key = Station::frequency) { station ->
-            val selected = station.frequency == radio.frequency
-            Card(colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text(station.manual ?: station.rds ?: frequencyLabel(station.frequency),
-                        style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (station.manual != null || station.rds != null) Text(frequencyLabel(station.frequency))
-                    station.listName?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        TextButton(onClick = { model.tune(station.frequency) }) { Text(stringResource(R.string.manual)) }
-                        TextButton(onClick = { edit(station.frequency) }) { Text(stringResource(R.string.rename)) }
-                        if (favorites && list == null) {
-                            TextButton(onClick = { model.move(station.frequency, -1) }) { Text(stringResource(R.string.up)) }
-                            TextButton(onClick = { model.move(station.frequency, 1) }) { Text(stringResource(R.string.down)) }
-                        }
-                        TextButton(onClick = { model.favorite(station.frequency) }) {
-                            Text(stringResource(if (station.favorite) R.string.unfavorite else R.string.favorite))
-                        }
+        itemsIndexed(shown, key = { _, station -> station.frequency }) { index, station ->
+            val reorder = favorites && activeList == null
+            StationCard(station, station.frequency == radio.frequency, reorder && index > 0,
+                reorder && index < shown.lastIndex, model, edit)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StationCard(station: Station, selected: Boolean, canMoveUp: Boolean, canMoveDown: Boolean,
+    model: RadioModel, edit: (Int) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val frequency = frequencyLabel(station.frequency)
+    val name = station.manual ?: station.rds
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(
+        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+    )) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(name ?: frequency, style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (name != null) Text(frequency, style = MaterialTheme.typography.bodyMedium)
+                    station.listName?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+                }
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        val label = stringResource(R.string.more)
+                        Text("⋮", Modifier.semantics { contentDescription = label }, fontSize = 24.sp)
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        if (canMoveUp) DropdownMenuItem(text = { Text(stringResource(R.string.up)) },
+                            onClick = { menu = false; model.move(station.frequency, -1) })
+                        if (canMoveDown) DropdownMenuItem(text = { Text(stringResource(R.string.down)) },
+                            onClick = { menu = false; model.move(station.frequency, 1) })
+                        DropdownMenuItem(text = { Text(stringResource(if (station.favorite) R.string.unfavorite else R.string.favorite)) },
+                            onClick = { menu = false; model.favorite(station.frequency) })
                     }
                 }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { model.tune(station.frequency) }) { Text(stringResource(R.string.manual)) }
+                TextButton(onClick = { edit(station.frequency) }) { Text(stringResource(R.string.rename)) }
             }
         }
     }
@@ -582,28 +622,46 @@ private fun StationScreen(stations: List<Station>, favorites: Boolean, radio: Fm
 private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit, csv: () -> Unit) {
     val usb by model.usb.state.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Choices(R.string.region, listOf(R.string.europe, R.string.americas, R.string.japan), options.region, model::region)
-        Choices(R.string.appearance, listOf(R.string.theme_night, R.string.theme_day, R.string.theme_dynamic, R.string.theme_contrast),
-            options.theme) { model.option(Settings.theme, it) }
-        Choices(R.string.clock, listOf(R.string.clock_system, R.string.clock_24, R.string.clock_12), options.clock) {
-            model.option(Settings.clock, it)
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SettingsCard {
+            Choices(R.string.region, listOf(R.string.europe, R.string.americas, R.string.japan), options.region, model::region)
         }
-        Toggle(R.string.keep_screen, options.keepOn) { model.option(Settings.keepOn, it) }
-        Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0, 15, 30, 60).forEach { minutes ->
-                FilterChip(timer == minutes, { model.setSleep(minutes) }, label = {
-                    Text(if (minutes == 0) stringResource(R.string.sleep_none) else stringResource(R.string.minutes, minutes))
-                })
+        SettingsCard {
+            Choices(R.string.appearance, listOf(R.string.theme_night, R.string.theme_day, R.string.theme_dynamic, R.string.theme_contrast),
+                options.theme) { model.option(Settings.theme, it) }
+            Choices(R.string.clock, listOf(R.string.clock_system, R.string.clock_24, R.string.clock_12), options.clock) {
+                model.option(Settings.clock, it)
+            }
+            Toggle(R.string.keep_screen, options.keepOn) { model.option(Settings.keepOn, it) }
+        }
+        SettingsCard {
+            Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 15, 30, 60).forEach { minutes ->
+                    FilterChip(timer == minutes, { model.setSleep(minutes) }, label = {
+                        Text(if (minutes == 0) stringResource(R.string.sleep_none) else stringResource(R.string.minutes, minutes))
+                    })
+                }
+            }
+            AlarmSettings(usb.availability)
+        }
+        SettingsCard {
+            Text(stringResource(R.string.export_stations), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = json) { Text(stringResource(R.string.export_json)) }
+                OutlinedButton(onClick = csv) { Text(stringResource(R.string.export_csv)) }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = json) { Text(stringResource(R.string.export_json)) }
-            OutlinedButton(onClick = csv) { Text(stringResource(R.string.export_csv)) }
-        }
-        AlarmSettings(usb.availability)
         if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
@@ -719,32 +777,55 @@ private fun TuneDialog(kHz: Int, region: Region, dismiss: () -> Unit, choose: (I
         },
         confirmButton = {
             TextButton(onClick = {
-                val value = entry.trim().replace(',', '.').toDoubleOrNull()
-                val freq = value?.takeIf(Double::isFinite)?.let { (it * 1000).roundToInt() }
-                if (freq == null || freq !in region.start..region.end) invalid = true
-                else choose(region.snap(freq))
+                val frequency = parseFrequency(entry, region)
+                if (frequency == null) invalid = true else choose(frequency)
             }) { Text(stringResource(R.string.manual)) }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
+private fun parseFrequency(entry: String, region: Region): Int? {
+    val mhz = entry.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    val khz = mhz * 1000
+    if (khz !in region.start.toDouble()..region.end.toDouble()) return null
+    return region.snap(khz.roundToInt())
+}
+
 @Composable
-private fun EditStation(station: Station, dismiss: () -> Unit, save: (String?, String?) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(station.manual.orEmpty()) }
-    var list by rememberSaveable { mutableStateOf(station.listName.orEmpty()) }
+private fun StationDialog(editing: Int?, current: Int, region: Region, stations: List<Station>, defaultList: String?,
+    dismiss: () -> Unit, save: (Int, String?, String?) -> Unit) {
+    var entry by rememberSaveable { mutableStateOf((current / 1000.0).toString()) }
+    var name by rememberSaveable { mutableStateOf<String?>(null) }
+    var list by rememberSaveable { mutableStateOf<String?>(null) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    val frequency = editing ?: parseFrequency(entry, region)
+    val existing = stations.firstOrNull { it.frequency == frequency }
+    val displayName = name ?: existing?.manual.orEmpty()
+    val displayList = list ?: existing?.listName ?: (if (editing == null) defaultList else null).orEmpty()
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(frequencyLabel(station.frequency)) },
+        title = { Text(if (editing == null) stringResource(R.string.add_favorite) else frequencyLabel(editing)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(100) }, label = { Text(stringResource(R.string.station_name)) })
-                OutlinedTextField(list, { list = it.take(60) }, label = { Text(stringResource(R.string.list_name)) })
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (editing == null) {
+                    OutlinedTextField(entry, { entry = it; invalid = false }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.frequency)) }, singleLine = true, isError = invalid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    if (invalid) Text(stringResource(R.string.frequency_error), color = MaterialTheme.colorScheme.error)
+                }
+                OutlinedTextField(displayName, { name = it.take(100) }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.station_name)) }, singleLine = true)
+                OutlinedTextField(displayList, { list = it.take(60) }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.list_name)) }, singleLine = true)
             }
         },
-        confirmButton = { TextButton(onClick = { save(name.trim().ifBlank { null }, list.trim().ifBlank { null }) }) {
-            Text(stringResource(R.string.save))
-        } },
+        confirmButton = {
+            TextButton(onClick = {
+                if (frequency == null) invalid = true
+                else save(frequency, displayName.trim().ifBlank { null }, displayList.trim().ifBlank { null })
+            }) { Text(stringResource(R.string.save)) }
+        },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

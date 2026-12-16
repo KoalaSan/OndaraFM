@@ -87,6 +87,7 @@ class RadioService : Service() {
         foreground = true
         model.playingJob.value = true
         scope.launch {
+            model.awaitRestore()
             if (intent?.getBooleanExtra("alarm", false) == true &&
                 model.usb.probe() != com.buddyapps.ondarafm.radio.Availability.Ready) {
                 stopSelf()

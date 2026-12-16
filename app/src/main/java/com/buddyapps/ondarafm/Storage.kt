@@ -63,6 +63,13 @@ interface Stations {
     }
 
     @Transaction
+    suspend fun saveFavorite(frequency: Int, name: String?, list: String?) {
+        val station = find(frequency) ?: Station(frequency)
+        val position = if (station.favorite) station.position else lastPosition() + 1
+        upsert(station.copy(manual = name, listName = list, favorite = true, position = position))
+    }
+
+    @Transaction
     suspend fun move(frequency: Int, by: Int) {
         val ordered = favorites().toMutableList()
         val from = ordered.indexOfFirst { it.frequency == frequency }

@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.1.3 debug
+
+- Emisoras y Favoritos permiten guardar una frecuencia directamente con nombre y lista opcionales, incluso con la radio apagada.
+- Las tarjetas de emisoras priorizan nombre, frecuencia y sintonización. Ajustes reúne las opciones del dial, pantalla, apagado y exportación en grupos.
+- La aplicación termina de restaurar la región y última frecuencia antes de aceptar cambios de sintonización o iniciar el receptor.
+
 ## 0.1.2 debug
 
 - El botón de encendido y apagado usa iconos vectoriales visibles en el Vivo X300.

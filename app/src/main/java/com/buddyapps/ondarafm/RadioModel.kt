@@ -42,7 +42,12 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
     private var operation: Job? = null
     private var sleep: Job? = null
     val hasDemo = demoBackend != null
-    private var initialized = false
+    private val restore = scope.launch {
+        val stored = Settings.options(store.data.first())
+        usb.setRegion(Region.all[stored.region])
+        usb.tune(stored.frequency)
+        usb.probe()
+    }
 
     init {
         usb.onPcm = { pcm, count ->
@@ -50,13 +55,6 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
                 stopRecording()
                 message.tryEmit(R.string.record_error)
             }
-        }
-        scope.launch {
-            val stored = Settings.options(store.data.first())
-            usb.setRegion(Region.all[stored.region])
-            usb.tune(stored.frequency)
-            usb.probe()
-            initialized = true
         }
         scope.launch {
             var last: Pair<Int, String?>? = null
@@ -72,20 +70,21 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
             }
         }
         scope.launch {
+            awaitRestore()
             combine(usb.state, stations, simulated) { radio, stations, demo ->
                 if (demo || radio.scanning) null else Triple(radio.frequency,
                     stations.firstOrNull { it.frequency == radio.frequency }?.manual ?: radio.rds.ps, radio.active)
-            }.distinctUntilChanged().collect { value ->
-                if (value != null && initialized) {
-                    store.edit {
-                        it[Settings.frequency] = value.first
-                        it[Settings.station] = value.second.orEmpty()
-                    }
-                    runCatching { OndaraWidget().updateAllWidgets(app) }
+            }.filterNotNull().distinctUntilChanged().collect { (frequency, name, _) ->
+                store.edit {
+                    it[Settings.frequency] = frequency
+                    it[Settings.station] = name.orEmpty()
                 }
+                runCatching { OndaraWidget().updateAllWidgets(app) }
             }
         }
     }
+
+    suspend fun awaitRestore() = restore.join()
 
     fun power(context: Context) {
         if (simulated.value) {
@@ -94,6 +93,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
             app.stopService(Intent(app, RadioService::class.java))
         } else {
             scope.launch {
+                awaitRestore()
                 val status = usb.probe()
                 if (status == Availability.Ready || status == Availability.PermissionNeeded) {
                     runCatching { context.startForegroundService(Intent(context, RadioService::class.java)) }
@@ -107,6 +107,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
         if (!hasDemo || enabled == simulated.value) return
         app.stopService(Intent(app, RadioService::class.java))
         scope.launch {
+            awaitRestore()
             operation?.cancelAndJoin()
             backend.close()
             simulated.value = enabled
@@ -129,6 +130,18 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
     fun mute() { backend.mute(!backend.state.value.muted) }
     fun probe() { scope.launch { usb.probe() } }
     fun favorite(kHz: Int) { scope.launch { dao.favorite(kHz) } }
+    fun saveFavorite(kHz: Int, name: String?, list: String?) {
+        scope.launch {
+            try {
+                dao.saveFavorite(kHz, name, list)
+                message.tryEmit(R.string.station_saved)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                message.tryEmit(R.string.station_save_error)
+            }
+        }
+    }
     fun move(kHz: Int, by: Int) { scope.launch { dao.move(kHz, by) } }
     fun rename(kHz: Int, name: String?, list: String?) { scope.launch { dao.label(kHz, name, list) } }
 
@@ -191,6 +204,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
         val previous = operation
         operation = scope.launch {
             previous?.cancelAndJoin()
+            awaitRestore()
             try { action() } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message.tryEmit(R.string.tune_error) }
         }

@@ -4,6 +4,8 @@ Radio FM terrestre para Android con recepción por antena, sin permiso INTERNET.
 
 El proyecto separa interfaz y almacenamiento en `app`, y acceso al receptor, RDS y audio en `radio`. El dial empieza con la región europea. Modo coche ofrece controles grandes con orientación vertical u horizontal. Los datos de DEMO solo existen en la variante debug, están marcados y el modo no emite audio.
 
+Puedes añadir una frecuencia a favoritos desde Emisoras o Favoritos, con nombre y lista opcionales. En el menú de cada tarjeta puedes cambiar su orden o quitarla de favoritos. El teléfono conserva las emisoras, los ajustes de pantalla y la última frecuencia al cerrar la app.
+
 ## Compilación
 
 JDK 17, Android SDK 37 y NDK r29. Configura `sdk.dir` en `local.properties` o usa `ANDROID_HOME`. Los controladores se compilan desde el código fuente incluido:

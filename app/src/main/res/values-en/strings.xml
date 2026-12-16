@@ -19,13 +19,16 @@
     <string name="mute">Mute</string>
     <string name="unmute">Unmute</string>
     <string name="favorite">Save station</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="station_saved">Station saved.</string>
+    <string name="station_save_error">Could not save the station.</string>
     <string name="unfavorite">Remove favorite</string>
     <string name="manual">Tune</string>
     <string name="frequency">Frequency in MHz</string>
     <string name="save">Save</string>
     <string name="rename">Edit station</string>
-    <string name="station_name">Manual name</string>
-    <string name="list_name">List name</string>
+    <string name="station_name">Optional name</string>
+    <string name="list_name">Optional list</string>
     <string name="manual_tag">Manual name</string>
     <string name="scan">Scan stations</string>
     <string name="cancel_scan">Stop scan</string>
@@ -85,6 +88,7 @@
     <string name="audio_wired">Wired headphones</string>
     <string name="audio_bluetooth">Bluetooth</string>
     <string name="export_json">Export JSON</string>
+    <string name="export_stations">Export stations</string>
     <string name="export_csv">Export CSV</string>
     <string name="export_wav">Export WAV</string>
     <string name="export_done">File saved.</string>
