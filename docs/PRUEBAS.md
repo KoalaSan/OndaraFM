@@ -1,5 +1,15 @@
 # Verificación de Ondara FM
 
+## Compilación y pruebas de 0.2.0 debug
+
+- Gradle completó el APK, las seis pruebas unitarias, el APK de pruebas instrumentadas y lint con cero errores y ocho advertencias.
+- Las ocho direcciones del catálogo entregaron datos `audio/mpeg` por HTTPS. La lista se documenta en [Radio en línea](RADIO-EN-LINEA.md).
+- Pasaron las seis pruebas instrumentadas en el Vivo X300. Se verificaron la política de red cifrada, el arranque en reposo, el controlador ARM64, el orden del catálogo online y la restauración de emisoras y ajustes.
+- En el móvil, Antena FM quedó seleccionada al abrir. Al elegir En línea, Radio Nacional permaneció en espera. Tras pulsar Reproducir pasó de «Conectando» a «En directo por internet».
+- Con los auriculares USB-C conectados, Diagnóstico siguió mostrando que faltaba el sintonizador RTL-SDR. La ficha oficial del Vivo X300 indica que el teléfono carece de receptor FM interno.
+
+El SHA-256 de `ondara-fm-0.2.0-debug.apk` es `46ce84515523d2e2ab37cc463fda0f479de5b6e91e560bc38693996f0e6be20f`. Se comprobaron la firma y el alineamiento ZIP de 16 KiB.
+
 ## Compilación y pruebas de 0.1.3 debug
 
 - Gradle completó `:app:assembleDebug`, `:radio:testDebugUnitTest`, `:app:lintDebug` y `:app:assembleDebugAndroidTest`. Pasaron las seis pruebas unitarias. Lint dio cero errores y ocho advertencias.

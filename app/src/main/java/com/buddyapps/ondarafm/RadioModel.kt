@@ -32,6 +32,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
     val backend: FmBackend get() = if (simulated.value) demoBackend ?: usb else usb
     @OptIn(ExperimentalCoroutinesApi::class)
     val current = simulated.flatMapLatest { backend.state }.stateIn(scope, SharingStarted.Eagerly, FmState())
+    val online = MutableStateFlow(OnlinePlayback())
     val playingJob = MutableStateFlow(false)
     val timer = MutableStateFlow(0)
     val message = MutableSharedFlow<Int>(extraBufferCapacity = 8)
@@ -40,6 +41,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
     private val records = File(app.filesDir, "recordings").apply { mkdirs() }
     val files = MutableStateFlow(recordings())
     private var operation: Job? = null
+    private var onlineLaunch: Job? = null
     private var sleep: Job? = null
     val hasDemo = demoBackend != null
     private val restore = scope.launch {
@@ -101,6 +103,56 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
                 }
             }
         }
+    }
+
+    fun playOnline(context: Context, station: OnlineStation) {
+        if (online.value.station == station && online.value.active) return
+        if (recordingActive.value) {
+            message.tryEmit(R.string.online_recording_active)
+            return
+        }
+        onlineLaunch?.cancel()
+        onlineLaunch = scope.launch {
+            if (simulated.value) {
+                operation?.cancelAndJoin()
+                backend.close()
+                simulated.value = false
+            }
+            val intent = Intent(context, RadioService::class.java).setAction(RadioService.PLAY_ONLINE)
+                .putExtra(RadioService.ONLINE_STATION, station.id)
+            runCatching { context.startForegroundService(intent) }
+                .onSuccess { online.value = OnlinePlayback(station, OnlinePhase.Connecting) }
+                .onFailure { online.value = OnlinePlayback(station, OnlinePhase.Failed) }
+        }
+    }
+
+    fun toggleOnline(context: Context, station: OnlineStation) {
+        if (online.value.active) {
+            sendOnlineCommand(context, RadioService.MUTE)
+        } else playOnline(context, station)
+    }
+
+    fun stepOnline(context: Context, station: OnlineStation, direction: Int) {
+        val next = OnlineCatalog.adjacent(station, direction)
+        if (online.value.active) playOnline(context, next)
+        else {
+            stopOnline(context)
+            option(Settings.onlineStation, next.id)
+        }
+    }
+
+    fun stopOnline(context: Context) {
+        onlineLaunch?.cancel()
+        when (online.value.phase) {
+            OnlinePhase.Idle -> Unit
+            OnlinePhase.Failed -> online.value = OnlinePlayback()
+            else -> sendOnlineCommand(context, RadioService.STOP_ONLINE)
+        }
+    }
+
+    private fun sendOnlineCommand(context: Context, action: String) {
+        runCatching { context.startService(Intent(context, RadioService::class.java).setAction(action)) }
+            .onFailure { message.tryEmit(R.string.cannot_start) }
     }
 
     fun switchDemo(enabled: Boolean) {

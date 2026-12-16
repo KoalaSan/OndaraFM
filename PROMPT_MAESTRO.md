@@ -1,4 +1,7 @@
 # Ondara FM — instrucciones para Codex
+
+Actualización de alcance pedida por el usuario para 0.2.0. Antena FM permanece como fuente inicial y funciona sin red. Se permite reproducción HTTPS cuando el usuario escoge la fuente en línea e inicia la escucha. El modo coche ofrece las dos fuentes y el directorio de España FM se abre desde la vista normal. Esta ampliación sustituye los requisitos originales de omitir el permiso de internet y excluir el streaming.
+
 Construye una aplicación Android nativa Kotlin, Compose Material 3 Expressive, arquitectura modular, offline y sin permiso INTERNET. Trabaja en repositorio independiente, no fork. Lee AGENTS.md y skills. Ejecuta primero descargar-referencias.ps1 y revisa licencias, commits y submódulos; no importes código incompatible ni binarios opacos. El nombre es provisional, verifica disponibilidad antes de publicar.
 
 ## Prioridad 0: viabilidad

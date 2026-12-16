@@ -1,6 +1,18 @@
 <resources>
     <string name="app_name">Ondara FM</string>
     <string name="radio">Radio</string>
+    <string name="source_antenna">FM antenna</string>
+    <string name="source_online">Online</string>
+    <string name="online_idle">Requires an internet connection.</string>
+    <string name="online_connecting">Connecting to the station…</string>
+    <string name="online_live">Live over the internet</string>
+    <string name="online_paused">Paused</string>
+    <string name="online_failed">Could not connect. Check your internet connection or return to FM.</string>
+    <string name="online_play">Play</string>
+    <string name="online_pause">Pause</string>
+    <string name="online_directory">More stations on España FM</string>
+    <string name="online_no_browser">No browser is available.</string>
+    <string name="online_recording_active">Stop the FM recording before switching to online radio.</string>
     <string name="stations">Stations</string>
     <string name="favorites">Favorites</string>
     <string name="settings">Settings</string>

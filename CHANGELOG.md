@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.2.0 debug
+
+- Fuente **En línea** con ocho emisoras españolas por HTTPS y un enlace al directorio móvil de España FM. Antena FM sigue siendo la fuente inicial.
+- Selector de fuente, reloj, nombre de la emisora y controles grandes comunes a las dos fuentes en modo coche. El navegador se abre desde la vista normal.
+- La última emisora online se conserva por separado de la frecuencia de FM. El servicio multimedia usa una sola fuente de audio a la vez.
+
 ## 0.1.3 debug
 
 - Emisoras y Favoritos permiten guardar una frecuencia directamente con nombre y lista opcionales, incluso con la radio apagada.

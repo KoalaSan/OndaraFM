@@ -109,6 +109,7 @@ private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
 private fun OndaraApp(model: RadioModel, options: Options) {
     val context = LocalContext.current
     val radio by model.current.collectAsState()
+    val online by model.online.collectAsState()
     val stations by model.stations.collectAsState()
     val demo by model.simulated.collectAsState()
     val opening by model.playingJob.collectAsState()
@@ -118,6 +119,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val selected = stations.firstOrNull { it.frequency == radio.frequency }
     val favorites = stations.filter(Station::favorite).sortedBy(Station::position)
     var page by rememberSaveable { mutableStateOf(Page.Radio) }
+    var showOnline by rememberSaveable { mutableStateOf(online.active || online.phase == OnlinePhase.Paused) }
     var car by rememberSaveable { mutableStateOf(false) }
     var confirmCar by rememberSaveable { mutableStateOf(false) }
     var confirmRecord by rememberSaveable { mutableStateOf(false) }
@@ -129,7 +131,12 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var exportPath by rememberSaveable { mutableStateOf<String?>(null) }
     val snack = remember { SnackbarHostState() }
     val radioScroll = rememberScrollState()
-    val showHeaderClock by remember { derivedStateOf { radioScroll.value > 100 } }
+    val showHeaderClock by remember { derivedStateOf { !showOnline && radioScroll.value > 100 } }
+    val onlineStation = online.station ?: OnlineCatalog.find(options.onlineStation) ?: OnlineCatalog.stations.first()
+    val selectSource: (Boolean) -> Unit = { useOnline ->
+        if (!useOnline) model.stopOnline(context)
+        showOnline = useOnline
+    }
     val json = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         it?.let { model.export(it, csv = false) }
     }
@@ -145,8 +152,12 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     LaunchedEffect(model, resources) {
         model.message.collect { snack.showSnackbar(resources.getString(it)) }
     }
-    BackHandler(car || page != Page.Radio) {
-        if (car) car = false else page = Page.Radio
+    BackHandler(car || page != Page.Radio || showOnline) {
+        when {
+            car -> car = false
+            page != Page.Radio -> page = Page.Radio
+            else -> selectSource(false)
+        }
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -193,18 +204,25 @@ private fun OndaraApp(model: RadioModel, options: Options) {
         snackbarHost = { SnackbarHost(snack) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (demo) {
+            if (demo && !showOnline) {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
                     Text("${stringResource(R.string.demo)} · ${stringResource(R.string.demo_notice)}",
                         Modifier.fillMaxWidth().padding(10.dp), style = MaterialTheme.typography.labelLarge)
                 }
             }
             when {
-                car -> CarScreen(radio, selected, favorites, options, opening, { car = false }, model)
-                page == Page.Radio -> MainRadio(radio, selected, favorites, options, opening, recording, model, radioScroll,
-                    tune = { tuneDialog = true }, rename = { stationEdit = radio.frequency },
-                    record = { if (recording) model.stopRecording() else confirmRecord = true },
-                    diagnostics = { page = Page.Diagnostics }, seeFavorites = { page = Page.Favorites })
+                car && showOnline -> CarFrame(online = true, selectSource, { car = false },
+                    panel = { OnlinePanel(onlineStation, online, options, car = true, modifier = it) },
+                    controls = { OnlineControls(onlineStation, online, model, car = true) })
+                car -> CarScreen(radio, selected, favorites, options, opening, selectSource, { car = false }, model)
+                page == Page.Radio -> Column(Modifier.fillMaxSize()) {
+                    SourcePicker(showOnline, selectSource, Modifier.padding(horizontal = 16.dp))
+                    if (showOnline) OnlineScreen(onlineStation, online, options, model)
+                    else MainRadio(radio, selected, favorites, options, opening, recording, model, radioScroll,
+                        tune = { tuneDialog = true }, rename = { stationEdit = radio.frequency },
+                        record = { if (recording) model.stopRecording() else confirmRecord = true },
+                        diagnostics = { page = Page.Diagnostics }, seeFavorites = { page = Page.Favorites })
+                }
                 page == Page.Stations -> StationScreen(stations, false, radio, model,
                     add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
                 page == Page.Favorites -> StationScreen(favorites, true, radio, model,
@@ -372,7 +390,7 @@ private fun DialTicks(kHz: Int, region: Region) {
 }
 
 @Composable
-private fun localClock(options: Options): String {
+internal fun localClock(options: Options): String {
     val context = LocalContext.current
     var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LaunchedEffect(Unit) {
@@ -476,37 +494,50 @@ private fun FavoritePreview(favorites: List<Station>, model: RadioModel, onMore:
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
-    opening: Boolean, exit: () -> Unit, model: RadioModel) {
+    opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel) {
     val context = LocalContext.current
+    CarFrame(online = false, selectSource, exit,
+        panel = { StationPanel(radio, station, options, true, it) },
+        controls = {
+            Controls(radio, station, opening, true, { model.power(context) }, model)
+            CarFavorites(favorites, model)
+        },
+        status = {
+            if (!radio.active && radio.availability != Availability.Ready) {
+                Text(stringResource(availabilityLabel(radio.availability)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit,
+    panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit, status: @Composable () -> Unit = {}) {
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         val wide = maxWidth >= 600.dp && maxWidth > maxHeight
         Column(verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                FilledTonalButton(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SourcePicker(online, selectSource, car = true)
+                OutlinedButton(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
                     Text(stringResource(R.string.exit_car))
                 }
             }
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    StationPanel(radio, station, options, true, Modifier.weight(1.5f))
+                    panel(Modifier.weight(1.5f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Controls(radio, station, opening, true, { model.power(context) }, model)
-                        CarFavorites(favorites, model)
+                        controls()
                     }
                 }
             } else {
-                StationPanel(radio, station, options, true)
-                Controls(radio, station, opening, true, { model.power(context) }, model)
-                CarFavorites(favorites, model)
+                panel(Modifier)
+                controls()
             }
-            if (!radio.active && radio.availability != Availability.Ready) {
-                Text(stringResource(availabilityLabel(radio.availability)), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            status()
         }
     }
 }
