@@ -2,6 +2,7 @@ package com.buddyapps.ondarafm
 
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
@@ -121,6 +122,13 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var page by rememberSaveable { mutableStateOf(Page.Radio) }
     var showOnline by rememberSaveable { mutableStateOf(online.active || online.phase == OnlinePhase.Paused) }
     var car by rememberSaveable { mutableStateOf(false) }
+    val orientation = LocalConfiguration.current.orientation
+    LaunchedEffect(orientation) {
+        if (orientation == Configuration.ORIENTATION_LANDSCAPE) car = true
+    }
+    LaunchedEffect(model) {
+        if (model.startupOptions().carOnStart) car = true
+    }
     var confirmCar by rememberSaveable { mutableStateOf(false) }
     var confirmRecord by rememberSaveable { mutableStateOf(false) }
     var tuneDialog by rememberSaveable { mutableStateOf(false) }
@@ -664,6 +672,7 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
                 model.option(Settings.clock, it)
             }
             Toggle(R.string.keep_screen, options.keepOn) { model.option(Settings.keepOn, it) }
+            Toggle(R.string.car_open_on_start, options.carOnStart) { model.option(Settings.carOnStart, it) }
         }
         SettingsCard {
             Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)

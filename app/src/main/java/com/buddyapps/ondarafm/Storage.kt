@@ -19,6 +19,7 @@ data class Options(
     val theme: Int = 0,
     val clock: Int = 0,
     val keepOn: Boolean = false,
+    val carOnStart: Boolean = false,
     val frequency: Int = 87_500,
     val onlineStation: String? = null,
 )
@@ -28,13 +29,15 @@ object Settings {
     val theme = intPreferencesKey("theme")
     val clock = intPreferencesKey("clock")
     val keepOn = booleanPreferencesKey("keepOn")
+    val carOnStart = booleanPreferencesKey("carOnStart")
     val frequency = intPreferencesKey("frequency")
     val station = stringPreferencesKey("widgetStation")
     val onlineStation = stringPreferencesKey("onlineStation")
 
     fun options(p: Preferences) = Options(
         p[region]?.coerceIn(0, 2) ?: 0, p[theme]?.coerceIn(0, 3) ?: 0,
-        p[clock]?.coerceIn(0, 2) ?: 0, p[keepOn] ?: false, p[frequency] ?: 87_500, p[onlineStation],
+        p[clock]?.coerceIn(0, 2) ?: 0, p[keepOn] ?: false, p[carOnStart] ?: false,
+        p[frequency] ?: 87_500, p[onlineStation],
     )
 }
 

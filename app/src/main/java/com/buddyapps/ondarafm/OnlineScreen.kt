@@ -25,9 +25,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +63,8 @@ internal fun SourcePicker(online: Boolean, change: (Boolean) -> Unit, modifier: 
 @Composable
 internal fun OnlineScreen(station: OnlineStation, state: OnlinePlayback, options: Options, model: RadioModel) {
     val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val visibleStations = OnlineCatalog.search(query)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -66,7 +73,14 @@ internal fun OnlineScreen(station: OnlineStation, state: OnlinePlayback, options
         item {
             OnlineControls(station, state, model, car = false)
         }
-        items(OnlineCatalog.stations, key = OnlineStation::id) { entry ->
+        item {
+            OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.online_search)) })
+        }
+        if (visibleStations.isEmpty()) item {
+            Text(stringResource(R.string.online_no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(visibleStations, key = OnlineStation::id) { entry ->
             val current = station == entry
             val label = if (current && state.active) R.string.online_pause else R.string.online_play
             Card(onClick = { if (current) model.toggleOnline(context, entry) else model.playOnline(context, entry) },

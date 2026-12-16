@@ -40,7 +40,14 @@ class DeviceTest {
         val last = OnlineCatalog.stations.last()
         assertEquals(last, OnlineCatalog.adjacent(first, -1))
         assertEquals(first, OnlineCatalog.adjacent(last, 1))
+        assertEquals(53, OnlineCatalog.stations.size)
         assertEquals(OnlineCatalog.stations.size, OnlineCatalog.stations.map { it.id }.toSet().size)
+    }
+
+    @Test fun onlineStationSearchMatchesNameAndIdentifier() {
+        assertEquals(listOf("rockfm"), OnlineCatalog.search("rock").map(OnlineStation::id))
+        assertTrue(OnlineCatalog.search("rne").any { it.id == "rne" })
+        assertEquals(OnlineCatalog.stations.size, OnlineCatalog.search(" ").size)
     }
 
     @Test fun nativeDriverLoadsOnArm64() {
@@ -97,13 +104,15 @@ class DeviceTest {
                 it[Settings.theme] = 3
                 it[Settings.clock] = 1
                 it[Settings.keepOn] = true
+                it[Settings.carOnStart] = true
                 it[Settings.frequency] = 90_400
                 it[Settings.onlineStation] = "radio3"
             }
             storageScope.coroutineContext.job.cancelAndJoin()
             storageScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
             val restored = PreferenceDataStoreFactory.create(scope = storageScope) { file }
-            assertEquals(Options(region = 2, theme = 3, clock = 1, keepOn = true, frequency = 90_400, onlineStation = "radio3"),
+            assertEquals(Options(region = 2, theme = 3, clock = 1, keepOn = true, carOnStart = true,
+                frequency = 90_400, onlineStation = "radio3"),
                 Settings.options(restored.data.first()))
         } finally {
             storageScope.coroutineContext.job.cancelAndJoin()

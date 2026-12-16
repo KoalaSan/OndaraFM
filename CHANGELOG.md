@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 0.3.0 debug
+
+- El modo coche se activa automáticamente al girar la app a horizontal.
+- Ajuste persistente **Abrir siempre en modo coche** para iniciar cada sesión con controles grandes, también en vertical.
+- El catálogo en línea incorpora las 53 emisoras publicadas por España FM en su directorio móvil y permite filtrarlas con un buscador local.
+
 ## 0.2.0 debug
 
 - Fuente **En línea** con ocho emisoras españolas por HTTPS y un enlace al directorio móvil de España FM. Antena FM sigue siendo la fuente inicial.

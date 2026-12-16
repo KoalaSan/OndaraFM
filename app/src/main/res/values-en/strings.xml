@@ -11,6 +11,8 @@
     <string name="online_play">Play</string>
     <string name="online_pause">Pause</string>
     <string name="online_directory">More stations on España FM</string>
+    <string name="online_search">Search stations</string>
+    <string name="online_no_results">No stations match your search.</string>
     <string name="online_no_browser">No browser is available.</string>
     <string name="online_recording_active">Stop the FM recording before switching to online radio.</string>
     <string name="stations">Stations</string>
@@ -77,6 +79,7 @@
     <string name="clock_24">24 hours</string>
     <string name="clock_12">12 hours</string>
     <string name="keep_screen">Keep screen on</string>
+    <string name="car_open_on_start">Always open in car mode</string>
     <string name="sleep">Sleep timer</string>
     <string name="sleep_none">Off</string>
     <string name="minutes">%1$d min</string>

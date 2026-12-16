@@ -88,6 +88,8 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
 
     suspend fun awaitRestore() = restore.join()
 
+    suspend fun startupOptions(): Options = Settings.options(store.data.first())
+
     fun power(context: Context) {
         if (simulated.value) {
             scope.launch { if (backend.state.value.active) backend.close() else backend.open() }
