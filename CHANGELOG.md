@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.1 debug
+
+- El modo coche prioriza una composición oscura y legible: cabecera de fuente, reloj y fecha centrados, estado agrupado, escala FM visible y controles grandes en horizontal o vertical.
+
 ## 0.4.0 debug
 
 - El diseño de radio y coche incorpora fecha real junto al reloj, estado RDS/estéreo cuando el receptor lo entrega y escala FM rotulada con marcador exacto.

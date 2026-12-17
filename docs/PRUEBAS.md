@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.1
+
+- Se refuerza la composición car-first con cabecera, panel centrado y distribución adaptable a pantallas horizontales y verticales.
+
 ## Cambios de 0.4.0
 
 - Se incorporaron fecha local, estado RDS/estéreo no inventado, escala FM rotulada, seis memorias y volumen del sistema al diseño normal y de coche.

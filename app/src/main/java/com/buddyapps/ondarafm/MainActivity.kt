@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -330,27 +331,32 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
             if (animatedBackground) SignalArtwork(Modifier.matchParentSize().align(Alignment.BottomEnd))
             Column(Modifier.fillMaxWidth().padding(if (car) 20.dp else 18.dp),
                 verticalArrangement = Arrangement.spacedBy(if (car) 4.dp else 9.dp)) {
-                Text(localClock(options), Modifier.align(Alignment.End), fontWeight = FontWeight.Bold,
+                val headingAlignment = if (car) Alignment.CenterHorizontally else Alignment.End
+                val headingTextAlign = if (car) TextAlign.Center else TextAlign.End
+                Text(localClock(options), Modifier.align(headingAlignment), fontWeight = FontWeight.Bold,
                     fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2,
-                    color = color.onSurface)
-                Text(localDate(), Modifier.align(Alignment.End),
-                    fontSize = if (car) 20.sp else 16.sp, color = color.onSurfaceVariant)
+                    color = color.onSurface, textAlign = headingTextAlign)
+                Text(localDate(), Modifier.align(headingAlignment),
+                    fontSize = if (car) 20.sp else 16.sp, color = color.onSurfaceVariant, textAlign = headingTextAlign)
                 if (car) CarStatusStrip(radio)
                 if (!car) {
                     Text(listOfNotNull("FM", if (radio.rds.pi != null) stringResource(R.string.rds) else null,
                         radio.signal.stereo?.let { stringResource(if (it) R.string.stereo else R.string.mono) })
                         .joinToString("  ·  "), color = color.primary, style = MaterialTheme.typography.labelLarge)
                 }
-                Text(title, fontSize = if (car) 43.sp else 36.sp,
+                Text(title, Modifier.fillMaxWidth(), fontSize = if (car) 43.sp else 36.sp,
                     lineHeight = if (car) 48.sp else 42.sp, fontWeight = FontWeight.Bold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = if (car) TextAlign.Center else TextAlign.Start)
                 if (station?.manual?.isNotBlank() == true && !car) {
                     Text(stringResource(R.string.manual_tag), style = MaterialTheme.typography.labelMedium, color = color.onSurfaceVariant)
                 }
-                if (title != frequency) Text(frequency, fontSize = if (car) 24.sp else 31.sp, fontWeight = FontWeight.SemiBold,
-                    color = color.primary)
-                if (!car || radio.active) Text(status, style = MaterialTheme.typography.bodyMedium,
-                    color = if (quality == null) color.onSurfaceVariant else color.secondary)
+                if (title != frequency) Text(frequency, Modifier.fillMaxWidth(), fontSize = if (car) 24.sp else 31.sp,
+                    fontWeight = FontWeight.SemiBold, color = color.primary,
+                    textAlign = if (car) TextAlign.Center else TextAlign.Start)
+                if (!car || radio.active) Text(status, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
+                    color = if (quality == null) color.onSurfaceVariant else color.secondary,
+                    textAlign = if (car) TextAlign.Center else TextAlign.Start)
                 if (!car) {
                     radio.rds.rt?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     radio.rds.pty?.let { Text(stringResource(R.string.pty, it), style = MaterialTheme.typography.labelMedium) }
@@ -418,7 +424,7 @@ private fun CarStatusStrip(radio: FmState) {
         if (radio.rds.pi != null) add("RDS")
         if (radio.signal.stereo == true) add(stringResource(R.string.stereo).uppercase())
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         labels.forEach { label ->
             Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Text(label, Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -587,29 +593,36 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
 @Composable
 private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit,
     panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit, status: @Composable () -> Unit = {}) {
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        val wide = maxWidth >= 600.dp && maxWidth > maxHeight
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SourcePicker(online, selectSource, car = true)
-                OutlinedButton(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
-                    Text(stringResource(R.string.exit_car))
-                }
-            }
-            if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    panel(Modifier.weight(1.5f))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        controls()
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF08060D)) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            val wide = maxWidth >= 600.dp && maxWidth > maxHeight
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(if (online) R.string.source_online else R.string.source_antenna),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                    }
+                    Button(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
+                        Text(stringResource(R.string.exit_car))
                     }
                 }
-            } else {
-                panel(Modifier)
-                controls()
+                SourcePicker(online, selectSource, car = true)
+                if (wide) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        panel(Modifier.weight(1.5f))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            controls()
+                        }
+                    }
+                } else {
+                    panel(Modifier)
+                    controls()
+                }
+                status()
             }
-            status()
         }
     }
 }
