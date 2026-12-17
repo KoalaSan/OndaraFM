@@ -6,8 +6,8 @@
     "component": {
       "type": "application",
       "name": "Ondara FM",
-      "version": "0.4.16",
-      "purl": "pkg:generic/ondara-fm@0.4.16",
+      "version": "0.4.17",
+      "purl": "pkg:generic/ondara-fm@0.4.17",
       "bom-ref": "ondara-fm"
     }
   },
@@ -112,273 +112,241 @@
       "type": "library",
       "group": "androidx.compose.animation",
       "name": "animation-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.animation/animation-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.animation/animation-android@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.animation/animation-android@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.animation/animation-android@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.animation",
       "name": "animation-core-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.animation/animation-core-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.animation/animation-core-android@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.animation/animation-core-android@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.animation/animation-core-android@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.animation",
       "name": "animation-core",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.animation/animation-core@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.animation/animation-core@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.animation/animation-core@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.animation/animation-core@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.animation",
       "name": "animation",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.animation/animation@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.animation/animation@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.animation/animation@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.animation/animation@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.foundation",
       "name": "foundation-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.foundation/foundation-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-android@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.foundation/foundation-android@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-android@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.foundation",
       "name": "foundation-layout-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.foundation",
       "name": "foundation-layout",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.foundation/foundation-layout@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-layout@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.foundation/foundation-layout@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation-layout@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.foundation",
       "name": "foundation",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.foundation/foundation@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.foundation/foundation@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.foundation/foundation@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.material3",
       "name": "material3-android",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.compose.material3/material3-android@1.5.0",
-      "bom-ref": "pkg:maven/androidx.compose.material3/material3-android@1.5.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.compose.material3",
-      "name": "material3-ripple-android",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.compose.material3/material3-ripple-android@1.5.0",
-      "bom-ref": "pkg:maven/androidx.compose.material3/material3-ripple-android@1.5.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.compose.material3",
-      "name": "material3-ripple",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.compose.material3/material3-ripple@1.5.0",
-      "bom-ref": "pkg:maven/androidx.compose.material3/material3-ripple@1.5.0"
+      "version": "1.4.0",
+      "purl": "pkg:maven/androidx.compose.material3/material3-android@1.4.0",
+      "bom-ref": "pkg:maven/androidx.compose.material3/material3-android@1.4.0"
     },
     {
       "type": "library",
       "group": "androidx.compose.material3",
       "name": "material3",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.compose.material3/material3@1.5.0",
-      "bom-ref": "pkg:maven/androidx.compose.material3/material3@1.5.0"
+      "version": "1.4.0",
+      "purl": "pkg:maven/androidx.compose.material3/material3@1.4.0",
+      "bom-ref": "pkg:maven/androidx.compose.material3/material3@1.4.0"
     },
     {
       "type": "library",
       "group": "androidx.compose.material",
       "name": "material-ripple-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.material/material-ripple-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.material/material-ripple-android@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.material/material-ripple-android@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.material/material-ripple-android@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.material",
       "name": "material-ripple",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.material/material-ripple@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.material/material-ripple@1.12.0"
+      "version": "1.8.1",
+      "purl": "pkg:maven/androidx.compose.material/material-ripple@1.8.1",
+      "bom-ref": "pkg:maven/androidx.compose.material/material-ripple@1.8.1"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime-annotation-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime-annotation",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-annotation@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-annotation@1.12.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.compose.runtime",
-      "name": "runtime-retain-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-retain-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-retain-android@1.12.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.compose.runtime",
-      "name": "runtime-retain",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-retain@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-retain@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime-annotation@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-annotation@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime-saveable-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime-saveable",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.runtime",
       "name": "runtime",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.runtime/runtime@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.runtime/runtime@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.runtime/runtime@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-geometry-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-geometry-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-geometry-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-geometry-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-geometry-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-geometry",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-geometry@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-geometry@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-geometry@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-geometry@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-graphics-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-graphics-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-graphics-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-graphics-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-graphics-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-graphics",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-graphics@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-graphics@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-graphics@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-graphics@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-text-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-text-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-text-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-text-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-text-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-text",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-text@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-text@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-text@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-text@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-unit-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-unit-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-unit-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-unit-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-unit-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-unit",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-unit@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-unit@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-unit@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-unit@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-util-android",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-util-android@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-util-android@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-util-android@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-util-android@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui-util",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui-util@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui-util@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui-util@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui-util@1.9.2"
     },
     {
       "type": "library",
       "group": "androidx.compose.ui",
       "name": "ui",
-      "version": "1.12.0",
-      "purl": "pkg:maven/androidx.compose.ui/ui@1.12.0",
-      "bom-ref": "pkg:maven/androidx.compose.ui/ui@1.12.0"
+      "version": "1.9.2",
+      "purl": "pkg:maven/androidx.compose.ui/ui@1.9.2",
+      "bom-ref": "pkg:maven/androidx.compose.ui/ui@1.9.2"
     },
     {
       "type": "library",
@@ -582,22 +550,6 @@
     },
     {
       "type": "library",
-      "group": "androidx.graphics",
-      "name": "graphics-shapes-android",
-      "version": "1.0.1",
-      "purl": "pkg:maven/androidx.graphics/graphics-shapes-android@1.0.1",
-      "bom-ref": "pkg:maven/androidx.graphics/graphics-shapes-android@1.0.1"
-    },
-    {
-      "type": "library",
-      "group": "androidx.graphics",
-      "name": "graphics-shapes",
-      "version": "1.0.1",
-      "purl": "pkg:maven/androidx.graphics/graphics-shapes@1.0.1",
-      "bom-ref": "pkg:maven/androidx.graphics/graphics-shapes@1.0.1"
-    },
-    {
-      "type": "library",
       "group": "androidx.interpolator",
       "name": "interpolator",
       "version": "1.0.0",
@@ -608,153 +560,153 @@
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-common-java8",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-common-jvm",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-common",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-common@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-common@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-livedata-core-ktx",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-livedata-core",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-livedata",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-process",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-process@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-process@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime-android",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime-compose-android",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime-compose",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime-ktx-android",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime-ktx",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-runtime",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-service",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-service@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-service@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-service@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-service@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-viewmodel-android",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-viewmodel-ktx",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-viewmodel-savedstate-android",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-viewmodel-savedstate",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.9.4"
     },
     {
       "type": "library",
       "group": "androidx.lifecycle",
       "name": "lifecycle-viewmodel",
-      "version": "2.10.0",
-      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.10.0",
-      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.10.0"
+      "version": "2.9.4",
+      "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.9.4",
+      "bom-ref": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.9.4"
     },
     {
       "type": "library",
@@ -832,41 +784,41 @@
       "type": "library",
       "group": "androidx.savedstate",
       "name": "savedstate-android",
-      "version": "1.4.0",
-      "purl": "pkg:maven/androidx.savedstate/savedstate-android@1.4.0",
-      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-android@1.4.0"
+      "version": "1.3.3",
+      "purl": "pkg:maven/androidx.savedstate/savedstate-android@1.3.3",
+      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-android@1.3.3"
     },
     {
       "type": "library",
       "group": "androidx.savedstate",
       "name": "savedstate-compose-android",
-      "version": "1.4.0",
-      "purl": "pkg:maven/androidx.savedstate/savedstate-compose-android@1.4.0",
-      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-compose-android@1.4.0"
+      "version": "1.3.3",
+      "purl": "pkg:maven/androidx.savedstate/savedstate-compose-android@1.3.3",
+      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-compose-android@1.3.3"
     },
     {
       "type": "library",
       "group": "androidx.savedstate",
       "name": "savedstate-compose",
-      "version": "1.4.0",
-      "purl": "pkg:maven/androidx.savedstate/savedstate-compose@1.4.0",
-      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-compose@1.4.0"
+      "version": "1.3.3",
+      "purl": "pkg:maven/androidx.savedstate/savedstate-compose@1.3.3",
+      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-compose@1.3.3"
     },
     {
       "type": "library",
       "group": "androidx.savedstate",
       "name": "savedstate-ktx",
-      "version": "1.4.0",
-      "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.4.0",
-      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-ktx@1.4.0"
+      "version": "1.3.3",
+      "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.3.3",
+      "bom-ref": "pkg:maven/androidx.savedstate/savedstate-ktx@1.3.3"
     },
     {
       "type": "library",
       "group": "androidx.savedstate",
       "name": "savedstate",
-      "version": "1.4.0",
-      "purl": "pkg:maven/androidx.savedstate/savedstate@1.4.0",
-      "bom-ref": "pkg:maven/androidx.savedstate/savedstate@1.4.0"
+      "version": "1.3.3",
+      "purl": "pkg:maven/androidx.savedstate/savedstate@1.3.3",
+      "bom-ref": "pkg:maven/androidx.savedstate/savedstate@1.3.3"
     },
     {
       "type": "library",
@@ -926,30 +878,6 @@
     },
     {
       "type": "library",
-      "group": "androidx.window",
-      "name": "window-core-android",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.window/window-core-android@1.5.0",
-      "bom-ref": "pkg:maven/androidx.window/window-core-android@1.5.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.window",
-      "name": "window-core",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.window/window-core@1.5.0",
-      "bom-ref": "pkg:maven/androidx.window/window-core@1.5.0"
-    },
-    {
-      "type": "library",
-      "group": "androidx.window",
-      "name": "window",
-      "version": "1.5.0",
-      "purl": "pkg:maven/androidx.window/window@1.5.0",
-      "bom-ref": "pkg:maven/androidx.window/window@1.5.0"
-    },
-    {
-      "type": "library",
       "group": "androidx.work",
       "name": "work-runtime-ktx",
       "version": "2.7.1",
@@ -987,6 +915,14 @@
       "version": "3.9.1",
       "purl": "pkg:maven/com.squareup.okio/okio@3.9.1",
       "bom-ref": "pkg:maven/com.squareup.okio/okio@3.9.1"
+    },
+    {
+      "type": "library",
+      "group": "org.jetbrains.kotlin",
+      "name": "kotlin-stdlib-common",
+      "version": "2.4.21",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-common@2.4.21",
+      "bom-ref": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-common@2.4.21"
     },
     {
       "type": "library",
@@ -1139,40 +1075,36 @@
         "pkg:maven/androidx.collection/collection-jvm@1.5.0",
         "pkg:maven/androidx.collection/collection-ktx@1.5.0",
         "pkg:maven/androidx.collection/collection@1.5.0",
-        "pkg:maven/androidx.compose.animation/animation-android@1.12.0",
-        "pkg:maven/androidx.compose.animation/animation-core-android@1.12.0",
-        "pkg:maven/androidx.compose.animation/animation-core@1.12.0",
-        "pkg:maven/androidx.compose.animation/animation@1.12.0",
-        "pkg:maven/androidx.compose.foundation/foundation-android@1.12.0",
-        "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.12.0",
-        "pkg:maven/androidx.compose.foundation/foundation-layout@1.12.0",
-        "pkg:maven/androidx.compose.foundation/foundation@1.12.0",
-        "pkg:maven/androidx.compose.material3/material3-android@1.5.0",
-        "pkg:maven/androidx.compose.material3/material3-ripple-android@1.5.0",
-        "pkg:maven/androidx.compose.material3/material3-ripple@1.5.0",
-        "pkg:maven/androidx.compose.material3/material3@1.5.0",
-        "pkg:maven/androidx.compose.material/material-ripple-android@1.12.0",
-        "pkg:maven/androidx.compose.material/material-ripple@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-android@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-annotation@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-retain-android@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-retain@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime-saveable@1.12.0",
-        "pkg:maven/androidx.compose.runtime/runtime@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-geometry-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-geometry@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-graphics-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-graphics@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-text-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-text@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-unit-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-unit@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-util-android@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui-util@1.12.0",
-        "pkg:maven/androidx.compose.ui/ui@1.12.0",
+        "pkg:maven/androidx.compose.animation/animation-android@1.8.1",
+        "pkg:maven/androidx.compose.animation/animation-core-android@1.8.1",
+        "pkg:maven/androidx.compose.animation/animation-core@1.8.1",
+        "pkg:maven/androidx.compose.animation/animation@1.8.1",
+        "pkg:maven/androidx.compose.foundation/foundation-android@1.8.1",
+        "pkg:maven/androidx.compose.foundation/foundation-layout-android@1.8.1",
+        "pkg:maven/androidx.compose.foundation/foundation-layout@1.8.1",
+        "pkg:maven/androidx.compose.foundation/foundation@1.8.1",
+        "pkg:maven/androidx.compose.material3/material3-android@1.4.0",
+        "pkg:maven/androidx.compose.material3/material3@1.4.0",
+        "pkg:maven/androidx.compose.material/material-ripple-android@1.8.1",
+        "pkg:maven/androidx.compose.material/material-ripple@1.8.1",
+        "pkg:maven/androidx.compose.runtime/runtime-android@1.9.2",
+        "pkg:maven/androidx.compose.runtime/runtime-annotation-android@1.9.2",
+        "pkg:maven/androidx.compose.runtime/runtime-annotation@1.9.2",
+        "pkg:maven/androidx.compose.runtime/runtime-saveable-android@1.9.2",
+        "pkg:maven/androidx.compose.runtime/runtime-saveable@1.9.2",
+        "pkg:maven/androidx.compose.runtime/runtime@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-geometry-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-geometry@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-graphics-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-graphics@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-text-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-text@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-unit-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-unit@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-util-android@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui-util@1.9.2",
+        "pkg:maven/androidx.compose.ui/ui@1.9.2",
         "pkg:maven/androidx.concurrent/concurrent-futures-ktx@1.1.0",
         "pkg:maven/androidx.concurrent/concurrent-futures@1.1.0",
         "pkg:maven/androidx.core/core-ktx@1.18.0",
@@ -1198,28 +1130,26 @@
         "pkg:maven/androidx.glance/glance-appwidget@1.2.0",
         "pkg:maven/androidx.glance/glance@1.2.0",
         "pkg:maven/androidx.graphics/graphics-path@1.0.1",
-        "pkg:maven/androidx.graphics/graphics-shapes-android@1.0.1",
-        "pkg:maven/androidx.graphics/graphics-shapes@1.0.1",
         "pkg:maven/androidx.interpolator/interpolator@1.0.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-common@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-process@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-service@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.10.0",
-        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.10.0",
+        "pkg:maven/androidx.lifecycle/lifecycle-common-java8@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-common-jvm@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-common@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-process@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-android@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose-android@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx-android@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-service@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-android@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate-android@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.9.4",
+        "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.9.4",
         "pkg:maven/androidx.navigationevent/navigationevent-android@1.0.0",
         "pkg:maven/androidx.navigationevent/navigationevent-compose-android@1.0.0",
         "pkg:maven/androidx.navigationevent/navigationevent-compose@1.0.0",
@@ -1229,11 +1159,11 @@
         "pkg:maven/androidx.room/room-common@2.8.5",
         "pkg:maven/androidx.room/room-runtime-android@2.8.5",
         "pkg:maven/androidx.room/room-runtime@2.8.5",
-        "pkg:maven/androidx.savedstate/savedstate-android@1.4.0",
-        "pkg:maven/androidx.savedstate/savedstate-compose-android@1.4.0",
-        "pkg:maven/androidx.savedstate/savedstate-compose@1.4.0",
-        "pkg:maven/androidx.savedstate/savedstate-ktx@1.4.0",
-        "pkg:maven/androidx.savedstate/savedstate@1.4.0",
+        "pkg:maven/androidx.savedstate/savedstate-android@1.3.3",
+        "pkg:maven/androidx.savedstate/savedstate-compose-android@1.3.3",
+        "pkg:maven/androidx.savedstate/savedstate-compose@1.3.3",
+        "pkg:maven/androidx.savedstate/savedstate-ktx@1.3.3",
+        "pkg:maven/androidx.savedstate/savedstate@1.3.3",
         "pkg:maven/androidx.sqlite/sqlite-android@2.6.2",
         "pkg:maven/androidx.sqlite/sqlite-framework-android@2.6.2",
         "pkg:maven/androidx.sqlite/sqlite-framework@2.6.2",
@@ -1241,14 +1171,12 @@
         "pkg:maven/androidx.startup/startup-runtime@1.1.1",
         "pkg:maven/androidx.tracing/tracing@1.2.0",
         "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1",
-        "pkg:maven/androidx.window/window-core-android@1.5.0",
-        "pkg:maven/androidx.window/window-core@1.5.0",
-        "pkg:maven/androidx.window/window@1.5.0",
         "pkg:maven/androidx.work/work-runtime-ktx@2.7.1",
         "pkg:maven/androidx.work/work-runtime@2.7.1",
         "pkg:maven/com.google.guava/listenablefuture@1.0",
         "pkg:maven/com.squareup.okio/okio-jvm@3.9.1",
         "pkg:maven/com.squareup.okio/okio@3.9.1",
+        "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib-common@2.4.21",
         "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.4.21",
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-android@1.11.0",
         "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-bom@1.11.0",

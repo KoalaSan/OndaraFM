@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import androidx.core.net.toUri
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -90,7 +89,6 @@ private enum class Page(val title: Int, val icon: String) {
     Recordings(R.string.recordings, "▣"),
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -112,7 +110,7 @@ private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
             surfaceContainer = Color(0xFF24141D), outline = Color.White)
         else -> night
     }
-    MaterialExpressiveTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, content = content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -217,7 +215,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
         if (uri != null && file != null) model.export(uri, csv = false, file)
         exportPath = null
     }
-    val resources = LocalResources.current
+    val resources = context.resources
     LaunchedEffect(model, resources) {
         model.message.collect { snack.showSnackbar(resources.getString(it)) }
     }
@@ -444,15 +442,15 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
 
 @Composable
 private fun SignalArtwork(modifier: Modifier) {
+    val accent = MaterialTheme.colorScheme.primary
     Canvas(modifier) {
-        val violet = Color(0xFF9560F1)
         val center = Offset(size.width * .80f, size.height * .53f)
         for (ring in 1..4) {
-            drawCircle(violet.copy(alpha = (.22f - ring * .039f).coerceAtLeast(.04f)),
+            drawCircle(accent.copy(alpha = (.22f - ring * .039f).coerceAtLeast(.04f)),
                 radius = size.minDimension * ring * .095f, center = center,
                 style = androidx.compose.ui.graphics.drawscope.Stroke(1.4.dp.toPx()))
         }
-        drawCircle(violet.copy(alpha = .7f), size.minDimension * .013f, center)
+        drawCircle(accent.copy(alpha = .7f), size.minDimension * .013f, center)
         val wave = Path().apply {
             moveTo(0f, size.height * .87f)
             cubicTo(size.width * .31f, size.height * .54f, size.width * .59f, size.height * 1.06f,
@@ -461,7 +459,7 @@ private fun SignalArtwork(modifier: Modifier) {
             lineTo(0f, size.height)
             close()
         }
-        drawPath(wave, Brush.linearGradient(listOf(Color.Transparent, violet.copy(alpha = .22f))))
+        drawPath(wave, Brush.linearGradient(listOf(Color.Transparent, accent.copy(alpha = .22f))))
     }
 }
 
@@ -702,7 +700,7 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
     panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit,
     wideContent: (@Composable (Modifier) -> Unit)? = null,
     status: @Composable () -> Unit = {}) {
-    Surface(Modifier.fillMaxSize(), color = Color(0xFF10090E)) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val wide = maxWidth >= 600.dp && maxWidth > maxHeight
             val content: @Composable () -> Unit = {

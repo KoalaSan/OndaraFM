@@ -40,8 +40,8 @@ class OndaraWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun WidgetBody(context: Context, station: String, frequency: Int, active: Boolean) {
-    val ink = ColorProvider(Color(0xFFF0E6FF))
-    Column(GlanceModifier.fillMaxSize().background(Color(0xFF1E1034)).padding(12.dp)
+    val ink = ColorProvider(Color(0xFFFFF0F6))
+    Column(GlanceModifier.fillMaxSize().background(Color(0xFF10090E)).padding(12.dp)
         .clickable(actionStartActivity<MainActivity>())) {
         AndroidRemoteViews(RemoteViews(context.packageName, R.layout.widget_clock))
         Text(station.ifBlank { context.getString(R.string.app_name) }, style = TextStyle(color = ink), maxLines = 1)

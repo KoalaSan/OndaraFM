@@ -5,13 +5,13 @@ plugins {
 }
 android {
     namespace = "com.buddyapps.ondarafm"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.buddyapps.ondarafm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.4.16"
+        versionCode = 26
+        versionName = "0.4.17"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }

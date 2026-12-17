@@ -1,5 +1,10 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.17
+
+- Se revisa la integración de temas: el marco del coche y la ilustración ya no fuerzan colores morados fijos.
+- Se valida la compilación con plataforma Android 36, igual que el entorno de CI.
+
 ## Cambios de 0.4.16
 
 - El workflow de CI/release usa únicamente paquetes SDK disponibles en los runners actuales.

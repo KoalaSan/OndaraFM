@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.17 debug
+
+- El fondo del modo coche y la ilustración de señal usan los colores del tema activo, incluidos colores dinámicos y alto contraste.
+- CI y releases usan Android API 36, disponible en los runners de GitHub, manteniendo `targetSdk 36`.
+
 ## 0.4.16 debug
 
 - Corregido el workflow de GitHub Actions para usar `platform-tools` y evitar el paquete SDK obsoleto `tools`.
