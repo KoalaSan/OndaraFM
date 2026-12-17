@@ -10,7 +10,6 @@ import kotlinx.coroutines.launch
 data class OnlineStation(val id: String, val name: String, val url: String)
 
 object OnlineCatalog {
-    const val directoryUrl = "https://www.espana.fm/mobile/index.php"
     val stations = listOf(
         OnlineStation("activafm", "Activa FM", "https://stream.emisorasmusicales.net/listen/activa_fm/activafm.mp3?dist=espanafm"),
         OnlineStation("babyradio", "Baby Radio", "https://srv6022.dns-lcinternet.com:8033/stream?dist=espanafm"),

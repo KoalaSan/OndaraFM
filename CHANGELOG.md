@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.3.1 debug
+
+- El catálogo online queda completamente dentro de la aplicación: se elimina el enlace que llevaba al navegador y se mantiene el buscador local.
+
 ## 0.3.0 debug
 
 - El modo coche se activa automáticamente al girar la app a horizontal.

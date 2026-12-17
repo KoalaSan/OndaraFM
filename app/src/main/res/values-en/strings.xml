@@ -10,10 +10,8 @@
     <string name="online_failed">Could not connect. Check your internet connection or return to FM.</string>
     <string name="online_play">Play</string>
     <string name="online_pause">Pause</string>
-    <string name="online_directory">More stations on España FM</string>
     <string name="online_search">Search stations</string>
     <string name="online_no_results">No stations match your search.</string>
-    <string name="online_no_browser">No browser is available.</string>
     <string name="online_recording_active">Stop the FM recording before switching to online radio.</string>
     <string name="stations">Stations</string>
     <string name="favorites">Favorites</string>

@@ -6,6 +6,10 @@
 - La prueba de DataStore cubre la restauración de la preferencia `carOnStart`. La comprobación física de giro horizontal queda pendiente hasta disponer del teléfono desbloqueado.
 - El catálogo contiene 53 emisoras del directorio móvil de España FM y la búsqueda local se prueba con el índice de nombres e identificadores. No se afirma que todas las señales externas estén disponibles permanentemente.
 
+## Cambios de 0.3.1
+
+- La pantalla online ya no abre el navegador: las 53 emisoras y el buscador son contenidos locales de Ondara FM.
+
 ## Compilación y pruebas de 0.2.0 debug
 
 - Gradle completó el APK, las seis pruebas unitarias, el APK de pruebas instrumentadas y lint con cero errores y ocho advertencias.

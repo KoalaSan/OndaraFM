@@ -1,6 +1,6 @@
 # Radio en línea
 
-[España FM móvil](https://www.espana.fm/mobile/index.php) es un directorio para el navegador. Ondara incorpora una instantánea de sus 53 emisoras publicadas y enlaza al sitio desde la pantalla de radio en línea para consultar cambios posteriores. El buscador filtra el catálogo local por nombre o identificador. Las señales se sirven directamente desde los proveedores de emisión.
+[España FM móvil](https://www.espana.fm/mobile/index.php) es la fuente de referencia. Ondara incorpora una instantánea fija de sus 53 emisoras publicadas, sin obligar a abrir el sitio, y el buscador filtra el catálogo local por nombre o identificador. Las señales se sirven directamente desde los proveedores de emisión.
 
 | Emisoras | Fuente |
 | --- | --- |

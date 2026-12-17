@@ -10,10 +10,8 @@
     <string name="online_failed">No se pudo conectar. Revisa internet o vuelve a Antena FM.</string>
     <string name="online_play">Reproducir</string>
     <string name="online_pause">Pausar</string>
-    <string name="online_directory">Más emisoras en España FM</string>
     <string name="online_search">Buscar emisora</string>
     <string name="online_no_results">No hay emisoras que coincidan.</string>
-    <string name="online_no_browser">No hay un navegador disponible.</string>
     <string name="online_recording_active">Detén la grabación FM antes de cambiar a radio en línea.</string>
     <string name="stations">Emisoras</string>
     <string name="favorites">Favoritos</string>

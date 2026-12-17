@@ -1,8 +1,5 @@
 package com.buddyapps.ondarafm
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,15 +89,6 @@ internal fun OnlineScreen(station: OnlineStation, state: OnlinePlayback, options
                         contentDescription = stringResource(label), modifier = Modifier.size(24.dp))
                 }
             }
-        }
-        item {
-            TextButton(onClick = {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, OnlineCatalog.directoryUrl.toUri()))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.online_no_browser, Toast.LENGTH_SHORT).show()
-                }
-            }) { Text(stringResource(R.string.online_directory)) }
         }
     }
 }
