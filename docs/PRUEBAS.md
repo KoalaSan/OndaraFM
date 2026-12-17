@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.8
+
+- El selector de fuente queda en la cabecera horizontal, junto al nombre de la app y antes de salir.
+
 ## Cambios de 0.4.7
 
 - Se comprueba que las seis memorias caben en la columna de coche sin scroll horizontal ni vertical.

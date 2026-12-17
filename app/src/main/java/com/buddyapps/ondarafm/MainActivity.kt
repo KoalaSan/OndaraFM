@@ -627,18 +627,34 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
             Column(verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 14.dp),
                 modifier = if (wide) Modifier.fillMaxSize()
                 else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.car) + " · " + stringResource(if (online) R.string.source_online else R.string.source_antenna),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                if (wide) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.car), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        SourcePicker(online, selectSource, Modifier.weight(1.35f), car = true)
+                        Button(onClick = exit, modifier = Modifier.heightIn(min = 52.dp)) {
+                            Text(stringResource(R.string.exit_car))
+                        }
                     }
-                    Button(onClick = exit, modifier = Modifier.heightIn(min = if (wide) 52.dp else 64.dp)) {
-                        Text(stringResource(R.string.exit_car))
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.car) + " · " + stringResource(if (online) R.string.source_online else R.string.source_antenna),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                        }
+                        Button(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
+                            Text(stringResource(R.string.exit_car))
+                        }
                     }
+                    SourcePicker(online, selectSource, car = true)
                 }
-                SourcePicker(online, selectSource, car = true)
                 if (wide) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         panel(Modifier.weight(1.5f))

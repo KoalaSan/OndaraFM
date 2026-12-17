@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.8 debug
+
+- Antena FM y En línea suben a la cabecera del modo coche horizontal para aprovechar mejor la altura disponible.
+
 ## 0.4.7 debug
 
 - Las memorias rápidas usan tarjetas compactas en horizontal para que las seis sean visibles sin desplazamiento.
