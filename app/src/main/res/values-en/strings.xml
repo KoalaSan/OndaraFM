@@ -129,4 +129,10 @@
     <string name="alarm_access">Allow exact alarms</string>
     <string name="alarm_usb">The alarm needs a connected, authorized USB tuner.</string>
     <string name="alarm_error">Could not schedule the alarm.</string>
+    <string name="updates">Updates</string>
+    <string name="updates_source">GitHub releases: %1$s</string>
+    <string name="check_updates">Check for update</string>
+    <string name="enable_update_notifications">Enable notifications</string>
+    <string name="update_notification_title">New Ondara FM version</string>
+    <string name="update_notification_text">Ondara FM %1$s is available.</string>
 </resources>

@@ -10,11 +10,15 @@ android {
         applicationId = "com.buddyapps.ondarafm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.4.14"
+        versionCode = 24
+        versionName = "0.4.15"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
+    buildTypes {
+        debug { buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
+        release { buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

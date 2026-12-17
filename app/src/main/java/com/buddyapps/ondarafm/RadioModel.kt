@@ -16,6 +16,11 @@ import java.util.concurrent.atomic.AtomicReference
 
 class OndaraApplication : Application() {
     val model by lazy { RadioModel(this, createDemoBackend()) }
+
+    override fun onCreate() {
+        super.onCreate()
+        GitHubUpdates.schedule(this)
+    }
 }
 
 class RadioModel(private val app: Context, private val demoBackend: FmBackend?) {

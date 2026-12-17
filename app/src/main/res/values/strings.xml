@@ -129,4 +129,10 @@
     <string name="alarm_access">Permitir alarmas exactas</string>
     <string name="alarm_usb">La alarma necesita un receptor USB conectado y autorizado.</string>
     <string name="alarm_error">No se pudo programar la alarma.</string>
+    <string name="updates">Actualizaciones</string>
+    <string name="updates_source">Releases de GitHub: %1$s</string>
+    <string name="check_updates">Buscar actualización</string>
+    <string name="enable_update_notifications">Activar notificaciones</string>
+    <string name="update_notification_title">Nueva versión de Ondara FM</string>
+    <string name="update_notification_text">Ya está disponible Ondara FM %1$s.</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.buddyapps.ondarafm
 
+import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
@@ -77,6 +79,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         (application as OndaraApplication).model.probe()
+        GitHubUpdates.schedule(this)
+        GitHubUpdates.checkIfDue(this)
     }
 }
 
@@ -115,6 +119,9 @@ private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
 @Composable
 private fun OndaraApp(model: RadioModel, options: Options) {
     val context = LocalContext.current
+    val updatePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) GitHubUpdates.checkNow(context)
+    }
     val radio by model.current.collectAsState()
     val online by model.online.collectAsState()
     val stations by model.stations.collectAsState()
@@ -184,6 +191,14 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val enterCarMode = {
         (context as? ComponentActivity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         car = true
+    }
+    val requestUpdateNotifications = {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            updatePermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            GitHubUpdates.checkNow(context)
+        }
     }
     val onlineStation = online.station ?: OnlineCatalog.find(options.onlineStation) ?: OnlineCatalog.stations.first()
     val selectSource: (Boolean) -> Unit = { useOnline ->
@@ -277,7 +292,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
                     { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, { file ->
                         exportPath = file.absolutePath
                         wav.launch(file.name)
-                    })
+                    }, requestUpdateNotifications)
                 page == Page.Radio -> Column(Modifier.fillMaxSize()) {
                     SourcePicker(showOnline, selectSource, Modifier.padding(horizontal = 16.dp))
                     if (showOnline) OnlineScreen(onlineStation, online, options, model)
@@ -291,7 +306,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
                 page == Page.Favorites -> StationScreen(favorites, true, radio, model,
                     add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
                 page == Page.Settings -> SettingsScreen(options, timer, demo, model,
-                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") })
+                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, requestUpdateNotifications)
                 page == Page.Diagnostics -> Diagnostics(model)
                 page == Page.Recordings -> RecordingsScreen(files) { file ->
                     exportPath = file.absolutePath
@@ -638,7 +653,7 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
     opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel,
     selectedPage: Page, openPage: (Page) -> Unit, timer: Int, demo: Boolean, files: List<File>,
     add: (String?) -> Unit, edit: (Int) -> Unit, json: () -> Unit, csv: () -> Unit,
-    export: (File) -> Unit) {
+    export: (File) -> Unit, requestUpdates: () -> Unit) {
     val context = LocalContext.current
     val compact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     CarFrame(online = false, selectSource, exit, selectedPage, openPage,
@@ -652,7 +667,7 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
                 CarDashboard(radio, station, favorites, options, opening, model, context, modifier)
             } else {
                 CarPageContent(selectedPage, stations, favorites, radio, model, options, timer, demo, files,
-                    add, edit, json, csv, export, modifier)
+                    add, edit, json, csv, export, requestUpdates, modifier)
             }
         },
         status = {
@@ -665,13 +680,14 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
 @Composable
 private fun CarPageContent(page: Page, stations: List<Station>, favorites: List<Station>, radio: FmState,
     model: RadioModel, options: Options, timer: Int, demo: Boolean, files: List<File>, add: (String?) -> Unit,
-    edit: (Int) -> Unit, json: () -> Unit, csv: () -> Unit, export: (File) -> Unit, modifier: Modifier) {
+    edit: (Int) -> Unit, json: () -> Unit, csv: () -> Unit, export: (File) -> Unit,
+    requestUpdates: () -> Unit, modifier: Modifier) {
     Surface(modifier.fillMaxSize(), shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer) {
         when (page) {
             Page.Favorites -> StationScreen(favorites, true, radio, model, add, edit)
             Page.Stations -> StationScreen(stations, false, radio, model, add, edit)
-            Page.Settings -> SettingsScreen(options, timer, demo, model, json, csv)
+            Page.Settings -> SettingsScreen(options, timer, demo, model, json, csv, requestUpdates)
             Page.Diagnostics -> Diagnostics(model)
             Page.Recordings -> RecordingsScreen(files, export)
             Page.Radio -> Unit
@@ -982,7 +998,9 @@ private fun StationCard(station: Station, selected: Boolean, canMoveUp: Boolean,
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit, csv: () -> Unit) {
+private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit,
+    csv: () -> Unit, requestUpdates: () -> Unit) {
+    val context = LocalContext.current
     val usb by model.usb.state.collectAsState()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1014,6 +1032,17 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = json) { Text(stringResource(R.string.export_json)) }
                 OutlinedButton(onClick = csv) { Text(stringResource(R.string.export_csv)) }
+            }
+        }
+        SettingsCard {
+            Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.updates_source, GitHubUpdates.repository),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = requestUpdates) { Text(stringResource(R.string.enable_update_notifications)) }
+                OutlinedButton(onClick = { GitHubUpdates.checkNow(context) }) {
+                    Text(stringResource(R.string.check_updates))
+                }
             }
         }
         if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)

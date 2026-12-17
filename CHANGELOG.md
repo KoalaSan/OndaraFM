@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.15 debug
+
+- Añadido comprobador de releases de `KoalaSan/OndaraFM`, notificación diaria no duplicada y acceso manual desde Ajustes.
+- GitHub Actions publica automáticamente el APK y su SHA-256 al crear una etiqueta `vX.Y.Z`.
+
 ## 0.4.14 debug
 
 - El rail de opciones del modo coche ya no abandona el modo horizontal: Favoritos, Emisoras, Ajustes, Diagnóstico y Grabaciones se abren dentro del mismo marco de coche.

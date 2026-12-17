@@ -22,3 +22,7 @@ python3 tooling/make-sbom.py
 En Buddy se usaron Clang ARM64 de Alpine y el sysroot y la biblioteca de funciones integradas de Android NDK r29. Para Gradle se usaron Java 17 y AAPT2 ARM64. El APK base está en `app/build/outputs/apk/debug/app-debug.apk`. Para emulador x86_64, ejecuta también el script nativo con `x86_64`. Las pruebas instrumentadas requieren un dispositivo o emulador y se ejecutan con `./gradlew :app:connectedDebugAndroidTest`.
 
 Consulta [los resultados de pruebas](docs/PRUEBAS.md), [las fuentes online](docs/RADIO-EN-LINEA.md), [el inventario CycloneDX](docs/ondara-fm.cdx.json), [la compatibilidad](docs/COMPATIBILIDAD.md), [los avisos de licencia](docs/AVISOS.md) y [el registro de cambios](CHANGELOG.md).
+
+## Actualizaciones
+
+Las releases se publican en [KoalaSan/OndaraFM](https://github.com/KoalaSan/OndaraFM/releases). Ondara FM comprueba periódicamente la release más reciente y puede avisar mediante una notificación; el aviso abre la página oficial para que el usuario revise y descargue el APK manualmente. Para publicar una versión, crea una etiqueta `vX.Y.Z`; GitHub Actions compila el APK, genera su SHA-256 y crea la release.

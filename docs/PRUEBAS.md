@@ -1,5 +1,10 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.15
+
+- Compilación y lint del comprobador GitHub; la notificación solo se emite para una versión superior y una vez por etiqueta.
+- El workflow de release queda preparado para compilar el controlador nativo, generar el APK y publicar su SHA-256.
+
 ## Cambios de 0.4.14
 
 - Se valida que tocar cualquier opción del rail mantiene el modo coche y la orientación horizontal, mostrando la pantalla elegida dentro del dashboard.
