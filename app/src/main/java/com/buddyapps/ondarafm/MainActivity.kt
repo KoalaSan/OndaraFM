@@ -142,8 +142,16 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     }
     LaunchedEffect(car) {
         val activity = context as? ComponentActivity
-        activity?.requestedOrientation = if (car) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (car) {
+            // Repeat once after the activity has had a frame to attach. Some
+            // OEM launchers ignore the first orientation request made while
+            // the app is returning from the background.
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            delay(180)
+            if (activity != null) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         activity?.let {
             val insets = WindowCompat.getInsetsController(it.window, it.window.decorView)
             if (car) {
@@ -173,6 +181,10 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val snack = remember { SnackbarHostState() }
     val radioScroll = rememberScrollState()
     val showHeaderClock by remember { derivedStateOf { !showOnline && radioScroll.value > 100 } }
+    val enterCarMode = {
+        (context as? ComponentActivity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        car = true
+    }
     val onlineStation = online.station ?: OnlineCatalog.find(options.onlineStation) ?: OnlineCatalog.stations.first()
     val selectSource: (Boolean) -> Unit = { useOnline ->
         if (!useOnline) model.stopOnline(context)
@@ -285,7 +297,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
         onDismissRequest = { confirmCar = false },
         title = { Text(stringResource(R.string.car)) },
         text = { Text(stringResource(R.string.car_confirm)) },
-        confirmButton = { TextButton(onClick = { confirmCar = false; car = true }) { Text(stringResource(R.string.activate)) } },
+        confirmButton = { TextButton(onClick = { confirmCar = false; enterCarMode() }) { Text(stringResource(R.string.activate)) } },
         dismissButton = { TextButton(onClick = { confirmCar = false }) { Text(stringResource(R.string.cancel)) } },
     )
     if (confirmRecord) AlertDialog(

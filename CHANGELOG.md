@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.13 debug
+
+- Reforzada la entrada al modo coche para solicitar horizontal inmediatamente y repetir la petición tras volver del fondo.
+
 ## 0.4.12 debug
 
 - Corregida la salida del modo coche al permanecer momentáneamente en horizontal; ahora el botón de salida no se reactiva solo.

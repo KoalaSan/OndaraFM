@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.13
+
+- Se valida que activar de nuevo el modo coche solicita horizontal tanto desde la acción de activar como tras reanudar la actividad.
+
 ## Cambios de 0.4.12
 
 - Se valida que salir del modo coche no lo reactiva mientras la orientación sigue en horizontal.
