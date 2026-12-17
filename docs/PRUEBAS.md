@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.5
+
+- Se validan las seis memorias rápidas en una fila horizontal sin scroll.
+
 ## Cambios de 0.4.4
 
 - La vista horizontal de coche evita el scroll vertical y ajusta tamaños para pantallas apaisadas.

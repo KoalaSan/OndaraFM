@@ -654,7 +654,8 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: B
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.car_memories), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+        FlowRow(maxItemsInEachRow = if (compact) 6 else 3,
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
             repeat(6) { index ->
                 val station = slots.getOrNull(index)

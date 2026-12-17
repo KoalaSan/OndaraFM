@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.5 debug
+
+- Las seis memorias rápidas se muestran en una única fila en horizontal para evitar cualquier desplazamiento adicional.
+
 ## 0.4.4 debug
 
 - En horizontal, el modo coche usa una composición compacta sin desplazamiento vertical: panel, controles y seis memorias quedan visibles en la misma pantalla.
