@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.14
+
+- Se valida que tocar cualquier opción del rail mantiene el modo coche y la orientación horizontal, mostrando la pantalla elegida dentro del dashboard.
+
 ## Cambios de 0.4.13
 
 - Se valida que activar de nuevo el modo coche solicita horizontal tanto desde la acción de activar como tras reanudar la actividad.

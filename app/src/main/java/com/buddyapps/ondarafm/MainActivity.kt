@@ -189,6 +189,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val selectSource: (Boolean) -> Unit = { useOnline ->
         if (!useOnline) model.stopOnline(context)
         showOnline = useOnline
+        page = Page.Radio
     }
     val json = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
         it?.let { model.export(it, csv = false) }
@@ -265,12 +266,18 @@ private fun OndaraApp(model: RadioModel, options: Options) {
             }
             when {
                 car && showOnline -> CarFrame(online = true, selectSource, { car = false },
-                    selectedPage = page, openPage = { destination -> car = false; page = destination },
+                    selectedPage = page, openPage = { destination -> page = destination; if (destination != Page.Radio) showOnline = false },
                     panel = { OnlinePanel(onlineStation, online, options, car = true, modifier = it) },
                     controls = { OnlineControls(onlineStation, online, model, car = true) },
                     wideContent = { OnlineDashboard(onlineStation, online, options, model, it) })
-                car -> CarScreen(radio, selected, favorites, options, opening, selectSource, { car = false }, model,
-                    page, { destination -> car = false; page = destination })
+                car -> CarScreen(radio, selected, favorites, stations, options, opening, selectSource, { car = false }, model,
+                    page, { destination -> page = destination; if (destination == Page.Radio) showOnline = false },
+                    timer, demo, files,
+                    { newFavoriteList = it; addFavorite = true }, { stationEdit = it },
+                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, { file ->
+                        exportPath = file.absolutePath
+                        wav.launch(file.name)
+                    })
                 page == Page.Radio -> Column(Modifier.fillMaxSize()) {
                     SourcePicker(showOnline, selectSource, Modifier.padding(horizontal = 16.dp))
                     if (showOnline) OnlineScreen(onlineStation, online, options, model)
@@ -627,9 +634,11 @@ private fun FavoritePreview(favorites: List<Station>, model: RadioModel, onMore:
 }
 
 @Composable
-private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
+private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, stations: List<Station>, options: Options,
     opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel,
-    selectedPage: Page, openPage: (Page) -> Unit) {
+    selectedPage: Page, openPage: (Page) -> Unit, timer: Int, demo: Boolean, files: List<File>,
+    add: (String?) -> Unit, edit: (Int) -> Unit, json: () -> Unit, csv: () -> Unit,
+    export: (File) -> Unit) {
     val context = LocalContext.current
     val compact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     CarFrame(online = false, selectSource, exit, selectedPage, openPage,
@@ -638,12 +647,36 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
             Controls(radio, station, opening, true, { model.power(context) }, model)
             CarFavorites(favorites, model, compact)
         },
-        wideContent = { CarDashboard(radio, station, favorites, options, opening, model, context, it) },
+        wideContent = { modifier ->
+            if (selectedPage == Page.Radio) {
+                CarDashboard(radio, station, favorites, options, opening, model, context, modifier)
+            } else {
+                CarPageContent(selectedPage, stations, favorites, radio, model, options, timer, demo, files,
+                    add, edit, json, csv, export, modifier)
+            }
+        },
         status = {
             if (!radio.active && radio.availability != Availability.Ready) {
                 Text(stringResource(availabilityLabel(radio.availability)), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         })
+}
+
+@Composable
+private fun CarPageContent(page: Page, stations: List<Station>, favorites: List<Station>, radio: FmState,
+    model: RadioModel, options: Options, timer: Int, demo: Boolean, files: List<File>, add: (String?) -> Unit,
+    edit: (Int) -> Unit, json: () -> Unit, csv: () -> Unit, export: (File) -> Unit, modifier: Modifier) {
+    Surface(modifier.fillMaxSize(), shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer) {
+        when (page) {
+            Page.Favorites -> StationScreen(favorites, true, radio, model, add, edit)
+            Page.Stations -> StationScreen(stations, false, radio, model, add, edit)
+            Page.Settings -> SettingsScreen(options, timer, demo, model, json, csv)
+            Page.Diagnostics -> Diagnostics(model)
+            Page.Recordings -> RecordingsScreen(files, export)
+            Page.Radio -> Unit
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -696,6 +729,8 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
                                 controls()
                             }
                         }
+                    } else if (wideContent != null) {
+                        wideContent(Modifier.fillMaxWidth())
                     } else {
                         panel(Modifier)
                         controls()

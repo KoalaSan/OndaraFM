@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.14 debug
+
+- El rail de opciones del modo coche ya no abandona el modo horizontal: Favoritos, Emisoras, Ajustes, Diagnóstico y Grabaciones se abren dentro del mismo marco de coche.
+
 ## 0.4.13 debug
 
 - Reforzada la entrada al modo coche para solicitar horizontal inmediatamente y repetir la petición tras volver del fondo.
