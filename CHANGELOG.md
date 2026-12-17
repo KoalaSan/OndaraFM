@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.16 debug
+
+- Corregido el workflow de GitHub Actions para usar `platform-tools` y evitar el paquete SDK obsoleto `tools`.
+
 ## 0.4.15 debug
 
 - Añadido comprobador de releases de `KoalaSan/OndaraFM`, notificación diaria no duplicada y acceso manual desde Ajustes.

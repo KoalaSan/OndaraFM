@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.16
+
+- El workflow de CI/release usa únicamente paquetes SDK disponibles en los runners actuales.
+
 ## Cambios de 0.4.15
 
 - Compilación y lint del comprobador GitHub; la notificación solo se emite para una versión superior y una vez por etiqueta.
