@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.7 debug
+
+- Las memorias rápidas usan tarjetas compactas en horizontal para que las seis sean visibles sin desplazamiento.
+
 ## 0.4.6 debug
 
 - Ajustes muestra los temas con muestras de color y añade el auto-scan opcional al encender la radio; se ejecuta una sola vez por activación.

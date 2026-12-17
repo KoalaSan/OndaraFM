@@ -669,17 +669,36 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: B
             repeat(6) { index ->
                 val station = slots.getOrNull(index)
                 val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
-                val button = Modifier.widthIn(min = if (compact) 80.dp else 96.dp)
-                    .heightIn(min = if (compact) 52.dp else 64.dp)
-                if (station == null) {
+                if (compact) {
+                    val compactLabel = if (station == null) stringResource(R.string.memory_empty)
+                    else label.take(4)
+                    if (station == null) {
+                        Surface(modifier = Modifier.width(50.dp).height(38.dp),
+                            shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("${index + 1}\n$compactLabel", fontSize = 9.sp, lineHeight = 10.sp,
+                                    textAlign = TextAlign.Center, maxLines = 2)
+                            }
+                        }
+                    } else {
+                        Surface(onClick = { model.tune(station.frequency) },
+                            modifier = Modifier.width(50.dp).height(38.dp),
+                            shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text("${index + 1}\n$compactLabel", fontSize = 9.sp, lineHeight = 10.sp,
+                                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                } else if (station == null) {
+                    val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
                     OutlinedButton(onClick = {}, enabled = false, modifier = button) {
-                        Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            fontSize = if (compact) 12.sp else 16.sp, lineHeight = if (compact) 14.sp else 20.sp)
+                        Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
+                    val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
                     FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = button) {
-                        Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            fontSize = if (compact) 12.sp else 16.sp, lineHeight = if (compact) 14.sp else 20.sp)
+                        Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

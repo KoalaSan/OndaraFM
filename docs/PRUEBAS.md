@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.7
+
+- Se comprueba que las seis memorias caben en la columna de coche sin scroll horizontal ni vertical.
+
 ## Cambios de 0.4.6
 
 - Ajustes expone el selector visual de temas y el auto-scan configurable al encender.
