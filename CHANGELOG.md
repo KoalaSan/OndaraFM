@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.4 debug
+
+- En horizontal, el modo coche usa una composición compacta sin desplazamiento vertical: panel, controles y seis memorias quedan visibles en la misma pantalla.
+
 ## 0.4.3 debug
 
 - El modo coche bloquea la actividad en orientación horizontal mientras está activo; al salir, el móvil recupera la orientación normal.

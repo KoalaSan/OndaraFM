@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -46,11 +47,13 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SourcePicker(online: Boolean, change: (Boolean) -> Unit, modifier: Modifier = Modifier, car: Boolean = false) {
+    val landscape = car && LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = if (car) Arrangement.Center else Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(false to R.string.source_antenna, true to R.string.source_online).forEach { (isOnline, label) ->
             val current = online == isOnline
-            val button = Modifier.heightIn(min = if (car) 64.dp else 48.dp).semantics { selected = current }
+            val button = Modifier.heightIn(min = if (car) if (landscape) 56.dp else 64.dp else 48.dp)
+                .semantics { selected = current }
             if (current) FilledTonalButton(onClick = { change(isOnline) }, modifier = button) { Text(stringResource(label)) }
             else OutlinedButton(onClick = { change(isOnline) }, modifier = button) { Text(stringResource(label)) }
         }
@@ -98,6 +101,7 @@ internal fun OnlineScreen(station: OnlineStation, state: OnlinePlayback, options
 @Composable
 internal fun OnlinePanel(station: OnlineStation, state: OnlinePlayback, options: Options, car: Boolean,
     modifier: Modifier = Modifier) {
+    val compact = car && LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val status = when (state.phase) {
         OnlinePhase.Idle -> R.string.online_idle
         OnlinePhase.Connecting -> R.string.online_connecting
@@ -107,13 +111,16 @@ internal fun OnlinePanel(station: OnlineStation, state: OnlinePlayback, options:
     }
     Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(if (compact) 14.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             Text(localClock(options), Modifier.align(if (car) Alignment.CenterHorizontally else Alignment.End), fontWeight = FontWeight.Bold,
-                fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2)
+                fontSize = if (compact) 44.sp else if (car) 56.sp else 44.sp,
+                lineHeight = if (compact) 49.sp else if (car) 62.sp else 49.sp, maxLines = 2)
             Text(localDate(), Modifier.align(if (car) Alignment.CenterHorizontally else Alignment.End),
-                fontSize = if (car) 20.sp else 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = if (compact) 16.sp else if (car) 20.sp else 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = if (car) TextAlign.Center else TextAlign.End)
-            Text(station.name, Modifier.fillMaxWidth(), fontSize = if (car) 43.sp else 36.sp, lineHeight = if (car) 48.sp else 42.sp,
+            Text(station.name, Modifier.fillMaxWidth(), fontSize = if (compact) 32.sp else if (car) 43.sp else 36.sp,
+                lineHeight = if (compact) 36.sp else if (car) 48.sp else 42.sp,
                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textAlign = if (car) TextAlign.Center else TextAlign.Start)
             Text(stringResource(status), color = if (state.phase == OnlinePhase.Failed) MaterialTheme.colorScheme.error
@@ -126,7 +133,8 @@ internal fun OnlinePanel(station: OnlineStation, state: OnlinePlayback, options:
 @Composable
 internal fun OnlineControls(station: OnlineStation, state: OnlinePlayback, model: RadioModel, car: Boolean) {
     val context = LocalContext.current
-    val height = if (car) 64.dp else 52.dp
+    val compact = car && androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val height = if (car) if (compact) 56.dp else 64.dp else 52.dp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val previous = stringResource(R.string.previous)
         FilledTonalButton(onClick = { model.stepOnline(context, station, -1) }, Modifier.weight(1f).heightIn(min = height)) {
@@ -142,5 +150,5 @@ internal fun OnlineControls(station: OnlineStation, state: OnlinePlayback, model
             Text("⏭", Modifier.semantics { contentDescription = next }, fontSize = 22.sp)
         }
     }
-    VolumeControl(car)
+    VolumeControl(car, compact)
 }

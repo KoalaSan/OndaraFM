@@ -323,6 +323,7 @@ private fun MainRadio(
 
 @Composable
 private fun StationPanel(radio: FmState, station: Station?, options: Options, car: Boolean, modifier: Modifier = Modifier) {
+    val compact = car && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val color = MaterialTheme.colorScheme
     val frequency = frequencyLabel(radio.frequency)
     val title = stationName(station?.manual, radio.rds, frequency)
@@ -339,29 +340,31 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
         color = if (car) color.surfaceContainer else color.surfaceContainerHigh) {
         Box {
             if (animatedBackground) SignalArtwork(Modifier.matchParentSize().align(Alignment.BottomEnd))
-            Column(Modifier.fillMaxWidth().padding(if (car) 20.dp else 18.dp),
-                verticalArrangement = Arrangement.spacedBy(if (car) 4.dp else 9.dp)) {
+            Column(Modifier.fillMaxWidth().padding(if (compact) 14.dp else if (car) 20.dp else 18.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else if (car) 4.dp else 9.dp)) {
                 val headingAlignment = if (car) Alignment.CenterHorizontally else Alignment.End
                 val headingTextAlign = if (car) TextAlign.Center else TextAlign.End
                 Text(localClock(options), Modifier.align(headingAlignment), fontWeight = FontWeight.Bold,
-                    fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2,
+                    fontSize = if (compact) 44.sp else if (car) 56.sp else 44.sp,
+                    lineHeight = if (compact) 49.sp else if (car) 62.sp else 49.sp, maxLines = 2,
                     color = color.onSurface, textAlign = headingTextAlign)
                 Text(localDate(), Modifier.align(headingAlignment),
-                    fontSize = if (car) 20.sp else 16.sp, color = color.onSurfaceVariant, textAlign = headingTextAlign)
+                    fontSize = if (compact) 16.sp else if (car) 20.sp else 16.sp,
+                    color = color.onSurfaceVariant, textAlign = headingTextAlign)
                 if (car) CarStatusStrip(radio)
                 if (!car) {
                     Text(listOfNotNull("FM", if (radio.rds.pi != null) stringResource(R.string.rds) else null,
                         radio.signal.stereo?.let { stringResource(if (it) R.string.stereo else R.string.mono) })
                         .joinToString("  ·  "), color = color.primary, style = MaterialTheme.typography.labelLarge)
                 }
-                Text(title, Modifier.fillMaxWidth(), fontSize = if (car) 43.sp else 36.sp,
-                    lineHeight = if (car) 48.sp else 42.sp, fontWeight = FontWeight.Bold,
+                Text(title, Modifier.fillMaxWidth(), fontSize = if (compact) 32.sp else if (car) 43.sp else 36.sp,
+                    lineHeight = if (compact) 36.sp else if (car) 48.sp else 42.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     textAlign = if (car) TextAlign.Center else TextAlign.Start)
                 if (station?.manual?.isNotBlank() == true && !car) {
                     Text(stringResource(R.string.manual_tag), style = MaterialTheme.typography.labelMedium, color = color.onSurfaceVariant)
                 }
-                if (title != frequency) Text(frequency, Modifier.fillMaxWidth(), fontSize = if (car) 24.sp else 31.sp,
+                if (title != frequency) Text(frequency, Modifier.fillMaxWidth(), fontSize = if (compact) 20.sp else if (car) 24.sp else 31.sp,
                     fontWeight = FontWeight.SemiBold, color = color.primary,
                     textAlign = if (car) TextAlign.Center else TextAlign.Start)
                 if (!car || radio.active) Text(status, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
@@ -474,7 +477,8 @@ internal fun localDate(): String {
 
 @Composable
 private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: Boolean, power: () -> Unit, model: RadioModel) {
-    val size = if (car) 64.dp else 52.dp
+    val compact = car && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val size = if (car) if (compact) 56.dp else 64.dp else 52.dp
     val powered = radio.active || opening
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -492,7 +496,7 @@ private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: B
                 if (car && radio.active) model.seek(1) else model.step(1)
             }
         }
-        VolumeControl(car)
+        VolumeControl(car, compact)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlyphButton(if (station?.favorite == true) "♥" else "♡",
                 if (station?.favorite == true) R.string.unfavorite else R.string.favorite,
@@ -505,13 +509,13 @@ private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: B
 }
 
 @Composable
-internal fun VolumeControl(car: Boolean) {
+internal fun VolumeControl(car: Boolean, compact: Boolean = false) {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
     val volumeLabel = stringResource(R.string.volume)
-    Row(Modifier.fillMaxWidth().heightIn(min = if (car) 64.dp else 48.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = if (car) if (compact) 52.dp else 64.dp else 48.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (volume <= 0f) "🔇" else "🔊", Modifier.semantics {
             contentDescription = volumeLabel
@@ -586,11 +590,12 @@ private fun FavoritePreview(favorites: List<Station>, model: RadioModel, onMore:
 private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
     opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel) {
     val context = LocalContext.current
+    val compact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     CarFrame(online = false, selectSource, exit,
         panel = { StationPanel(radio, station, options, true, it) },
         controls = {
             Controls(radio, station, opening, true, { model.power(context) }, model)
-            CarFavorites(favorites, model)
+            CarFavorites(favorites, model, compact)
         },
         status = {
             if (!radio.active && radio.availability != Availability.Ready) {
@@ -607,7 +612,8 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val wide = maxWidth >= 600.dp && maxWidth > maxHeight
             Column(verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                modifier = if (wide) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
@@ -639,7 +645,7 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
+private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: Boolean = false) {
     val slots = favorites.take(6)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.car_memories), style = MaterialTheme.typography.titleMedium,
@@ -649,7 +655,8 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
             repeat(6) { index ->
                 val station = slots.getOrNull(index)
                 val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
-                val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
+                val button = Modifier.widthIn(min = if (compact) 80.dp else 96.dp)
+                    .heightIn(min = if (compact) 52.dp else 64.dp)
                 if (station == null) {
                     OutlinedButton(onClick = {}, enabled = false, modifier = button) {
                         Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)

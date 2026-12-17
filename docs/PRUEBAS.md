@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.4
+
+- La vista horizontal de coche evita el scroll vertical y ajusta tamaños para pantallas apaisadas.
+
 ## Cambios de 0.4.3
 
 - El modo coche fuerza horizontal y libera la orientación al salir, para que el panel de conducción no se muestre en vertical.
