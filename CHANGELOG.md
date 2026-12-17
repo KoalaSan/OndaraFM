@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.18 debug
+
+- El modo radio solicita foco de audio exclusivo para evitar que la música de otras aplicaciones se mezcle durante la escucha.
+- El control de volumen observa el volumen multimedia del sistema para reflejar los mandos físicos del equipo del coche.
+
 ## 0.4.17 debug
 
 - El fondo del modo coche y la ilustración de señal usan los colores del tema activo, incluidos colores dinámicos y alto contraste.

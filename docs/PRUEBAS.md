@@ -1,5 +1,10 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.18
+
+- Se verifica la solicitud de foco de audio exclusivo para la reproducción de radio.
+- El control de volumen queda enlazado a `STREAM_MUSIC` y observa cambios realizados desde el equipo del coche.
+
 ## Cambios de 0.4.17
 
 - Se revisa la integración de temas: el marco del coche y la ilustración ya no fuerzan colores morados fijos.

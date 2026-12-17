@@ -6,8 +6,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.pm.ActivityInfo
+import android.database.ContentObserver
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import android.view.WindowManager
@@ -575,6 +578,19 @@ internal fun VolumeControl(car: Boolean, compact: Boolean = false, modifier: Mod
     val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
     val volumeLabel = stringResource(R.string.volume)
+    DisposableEffect(audio) {
+        // The head unit changes STREAM_MUSIC when its physical knob or
+        // steering controls are used. Observe that system value so the slider
+        // always mirrors the car's actual volume.
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            android.provider.Settings.System.CONTENT_URI, true, observer)
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
     Row(modifier.fillMaxWidth().heightIn(min = if (car) if (compact) 52.dp else 64.dp else 48.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (volume <= 0f) "🔇" else "🔊", Modifier.semantics {

@@ -44,7 +44,11 @@ class RadioService : Service() {
         override fun onReceive(context: Context, intent: Intent) { setPaused(true) }
     }
     private val focus by lazy {
-        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        // The radio is the foreground audio source in the car.  Requesting
+        // exclusive transient focus makes other media apps pause instead of
+        // mixing their sound over the tuner.  Calls, alarms and navigation
+        // can still take focus according to Android's system policy.
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setWillPauseWhenDucked(true)
