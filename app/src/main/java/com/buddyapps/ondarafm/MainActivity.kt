@@ -525,13 +525,13 @@ private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: B
 }
 
 @Composable
-internal fun VolumeControl(car: Boolean, compact: Boolean = false) {
+internal fun VolumeControl(car: Boolean, compact: Boolean = false, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
     val volumeLabel = stringResource(R.string.volume)
-    Row(Modifier.fillMaxWidth().heightIn(min = if (car) if (compact) 52.dp else 64.dp else 48.dp),
+    Row(modifier.fillMaxWidth().heightIn(min = if (car) if (compact) 52.dp else 64.dp else 48.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (volume <= 0f) "🔇" else "🔊", Modifier.semantics {
             contentDescription = volumeLabel
@@ -748,8 +748,11 @@ private fun CarDashboard(radio: FmState, station: Station?, favorites: List<Stat
             GlyphButton(if (radio.muted) "◌" else "♪", if (radio.muted) R.string.unmute else R.string.mute,
                 Modifier.weight(1f).heightIn(min = 48.dp), enabled = radio.active, onClick = model::mute)
         }
-        VolumeControl(car = true, compact = true)
-        CarFavorites(favorites, model, compact = true)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CarFavorites(favorites, model, compact = true, modifier = Modifier.weight(1.35f))
+            VolumeControl(car = true, compact = true, modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -764,9 +767,10 @@ private fun OnlineDashboard(station: OnlineStation, state: OnlinePlayback, optio
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: Boolean = false) {
+private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: Boolean = false,
+    modifier: Modifier = Modifier) {
     val slots = favorites.take(6)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 8.dp)) {
         Text(stringResource(R.string.car_memories), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(maxItemsInEachRow = if (compact) 6 else 3,

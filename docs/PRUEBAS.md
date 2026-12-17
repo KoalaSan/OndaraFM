@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.10
+
+- Se comprueba que las seis memorias y el volumen quedan visibles simultáneamente en el dashboard horizontal, sin desplazamiento vertical.
+
 ## Cambios de 0.4.9
 
 - Se incorpora la organización tipo dashboard de la referencia visual, sin inventar estados RDS que el receptor no entregue.

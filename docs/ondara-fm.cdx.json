@@ -6,8 +6,8 @@
     "component": {
       "type": "application",
       "name": "Ondara FM",
-      "version": "0.4.9",
-      "purl": "pkg:generic/ondara-fm@0.4.9",
+      "version": "0.4.10",
+      "purl": "pkg:generic/ondara-fm@0.4.10",
       "bom-ref": "ondara-fm"
     }
   },

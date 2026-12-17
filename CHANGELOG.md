@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.10 debug
+
+- El dashboard horizontal agrupa las seis memorias y el volumen en una franja inferior visible, evitando que queden fuera de pantalla.
+
 ## 0.4.9 debug
 
 - El modo coche adopta una composición de dashboard: rail lateral navegable, cabecera de fuente, panel central, controles agrupados y memorias rápidas.
