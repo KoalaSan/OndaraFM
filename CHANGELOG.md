@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.9 debug
+
+- El modo coche adopta una composición de dashboard: rail lateral navegable, cabecera de fuente, panel central, controles agrupados y memorias rápidas.
+
 ## 0.4.8 debug
 
 - Antena FM y En línea suben a la cabecera del modo coche horizontal para aprovechar mejor la altura disponible.

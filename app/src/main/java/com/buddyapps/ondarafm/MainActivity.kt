@@ -241,9 +241,12 @@ private fun OndaraApp(model: RadioModel, options: Options) {
             }
             when {
                 car && showOnline -> CarFrame(online = true, selectSource, { car = false },
+                    selectedPage = page, openPage = { destination -> car = false; page = destination },
                     panel = { OnlinePanel(onlineStation, online, options, car = true, modifier = it) },
-                    controls = { OnlineControls(onlineStation, online, model, car = true) })
-                car -> CarScreen(radio, selected, favorites, options, opening, selectSource, { car = false }, model)
+                    controls = { OnlineControls(onlineStation, online, model, car = true) },
+                    wideContent = { OnlineDashboard(onlineStation, online, options, model, it) })
+                car -> CarScreen(radio, selected, favorites, options, opening, selectSource, { car = false }, model,
+                    page, { destination -> car = false; page = destination })
                 page == Page.Radio -> Column(Modifier.fillMaxSize()) {
                     SourcePicker(showOnline, selectSource, Modifier.padding(horizontal = 16.dp))
                     if (showOnline) OnlineScreen(onlineStation, online, options, model)
@@ -601,15 +604,17 @@ private fun FavoritePreview(favorites: List<Station>, model: RadioModel, onMore:
 
 @Composable
 private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
-    opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel) {
+    opening: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit, model: RadioModel,
+    selectedPage: Page, openPage: (Page) -> Unit) {
     val context = LocalContext.current
     val compact = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    CarFrame(online = false, selectSource, exit,
+    CarFrame(online = false, selectSource, exit, selectedPage, openPage,
         panel = { StationPanel(radio, station, options, true, it) },
         controls = {
             Controls(radio, station, opening, true, { model.power(context) }, model)
             CarFavorites(favorites, model, compact)
         },
+        wideContent = { CarDashboard(radio, station, favorites, options, opening, model, context, it) },
         status = {
             if (!radio.active && radio.availability != Availability.Ready) {
                 Text(stringResource(availabilityLabel(radio.availability)), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -620,13 +625,17 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit,
-    panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit, status: @Composable () -> Unit = {}) {
+    selectedPage: Page, openPage: (Page) -> Unit,
+    panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit,
+    wideContent: (@Composable (Modifier) -> Unit)? = null,
+    status: @Composable () -> Unit = {}) {
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10090E)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val wide = maxWidth >= 600.dp && maxWidth > maxHeight
-            Column(verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 14.dp),
-                modifier = if (wide) Modifier.fillMaxSize()
-                else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            val content: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 14.dp),
+                    modifier = if (wide) Modifier.fillMaxSize()
+                    else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 if (wide) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -655,20 +664,101 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
                     }
                     SourcePicker(online, selectSource, car = true)
                 }
-                if (wide) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        panel(Modifier.weight(1.5f))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            controls()
+                    if (wide) {
+                        if (wideContent != null) wideContent(Modifier.fillMaxWidth())
+                        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            panel(Modifier.weight(1.5f))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                controls()
+                            }
+                        }
+                    } else {
+                        panel(Modifier)
+                        controls()
+                    }
+                    status()
+                }
+            }
+            if (wide) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CarNavRail(selectedPage, openPage)
+                    Box(Modifier.weight(1f)) { content() }
+                }
+            } else {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarNavRail(selected: Page, openPage: (Page) -> Unit) {
+    val destinations = listOf(Page.Radio, Page.Favorites, Page.Stations, Page.Settings, Page.Diagnostics, Page.Recordings)
+    Surface(Modifier.width(112.dp).fillMaxHeight(), shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("∿", color = MaterialTheme.colorScheme.primary, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            destinations.forEach { destination ->
+                val modifier = Modifier.fillMaxWidth().weight(1f)
+                if (selected == destination) {
+                    FilledTonalButton(onClick = { openPage(destination) }, modifier = modifier,
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(destination.icon, fontSize = 18.sp)
+                            Text(stringResource(destination.title), fontSize = 9.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis)
                         }
                     }
                 } else {
-                    panel(Modifier)
-                    controls()
+                    OutlinedButton(onClick = { openPage(destination) }, modifier = modifier,
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(destination.icon, fontSize = 18.sp)
+                            Text(stringResource(destination.title), fontSize = 9.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
-                status()
             }
         }
+    }
+}
+
+@Composable
+private fun CarDashboard(radio: FmState, station: Station?, favorites: List<Station>, options: Options,
+    opening: Boolean, model: RadioModel, context: android.content.Context, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        StationPanel(radio, station, options, car = true, modifier = Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GlyphButton("⏮", R.string.previous, Modifier.weight(1f).heightIn(min = 48.dp)) {
+                if (radio.active) model.seek(-1) else model.step(-1)
+            }
+            Button(onClick = { model.power(context) }, modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)) {
+                Icon(painterResource(if (radio.active || opening) R.drawable.ic_stop else R.drawable.ic_power),
+                    contentDescription = stringResource(if (radio.active || opening) R.string.stop else R.string.play),
+                    modifier = Modifier.size(24.dp))
+            }
+            GlyphButton("⏭", R.string.next, Modifier.weight(1f).heightIn(min = 48.dp)) {
+                if (radio.active) model.seek(1) else model.step(1)
+            }
+            GlyphButton(if (station?.favorite == true) "♥" else "♡",
+                if (station?.favorite == true) R.string.unfavorite else R.string.favorite,
+                Modifier.weight(1f).heightIn(min = 48.dp)) { model.favorite(radio.frequency) }
+            GlyphButton(if (radio.muted) "◌" else "♪", if (radio.muted) R.string.unmute else R.string.mute,
+                Modifier.weight(1f).heightIn(min = 48.dp), enabled = radio.active, onClick = model::mute)
+        }
+        VolumeControl(car = true, compact = true)
+        CarFavorites(favorites, model, compact = true)
+    }
+}
+
+@Composable
+private fun OnlineDashboard(station: OnlineStation, state: OnlinePlayback, options: Options, model: RadioModel,
+    modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OnlinePanel(station, state, options, car = true, modifier = Modifier.fillMaxWidth())
+        OnlineControls(station, state, model, car = true)
     }
 }
 

@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.9
+
+- Se incorpora la organización tipo dashboard de la referencia visual, sin inventar estados RDS que el receptor no entregue.
+
 ## Cambios de 0.4.8
 
 - El selector de fuente queda en la cabecera horizontal, junto al nombre de la app y antes de salir.
