@@ -30,6 +30,8 @@
     <string name="next">Siguiente</string>
     <string name="mute">Silencio</string>
     <string name="unmute">Activar sonido</string>
+    <string name="volume">Volumen</string>
+    <string name="memory_empty">Vacía</string>
     <string name="favorite">Guardar emisora</string>
     <string name="add_favorite">Añadir a favoritos</string>
     <string name="station_saved">Emisora guardada.</string>

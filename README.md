@@ -4,7 +4,7 @@ Radio para Android con recepción por antena como fuente inicial. El APK de desa
 
 En Radio, elige **En línea** y selecciona una emisora para escuchar su señal HTTPS. El catálogo fijo incluye las 53 emisoras del directorio móvil de España FM y un buscador local, sin enviar al usuario a la web. La antena funciona sin internet y la app solo conecta con una emisora online tras una acción de reproducción. **Antena FM** detiene la escucha en línea. El modo coche ofrece el mismo selector y botones grandes en horizontal y vertical, se activa automáticamente al girar a horizontal y puede configurarse para abrirse siempre desde Ajustes.
 
-El proyecto separa interfaz y almacenamiento en `app`, y acceso al receptor, RDS y audio en `radio`. El dial empieza con la región europea. Modo coche ofrece controles grandes con orientación vertical u horizontal. Los datos de DEMO solo existen en la variante debug, están marcados y el modo no emite audio.
+El proyecto separa interfaz y almacenamiento en `app`, y acceso al receptor, RDS y audio en `radio`. El dial empieza con la región europea y muestra su escala rotulada. El modo coche ofrece controles grandes con orientación vertical u horizontal, fecha real, seis memorias y volumen del sistema. Los datos de DEMO solo existen en la variante debug, están marcados y el modo no emite audio.
 
 Puedes añadir una frecuencia a favoritos desde Emisoras o Favoritos, con nombre y lista opcionales. En el menú de cada tarjeta puedes cambiar su orden o quitarla de favoritos. El teléfono conserva las emisoras, los ajustes de pantalla y la última frecuencia al cerrar la app.
 

@@ -1,5 +1,10 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.0
+
+- Se incorporaron fecha local, estado RDS/estéreo no inventado, escala FM rotulada, seis memorias y volumen del sistema al diseño normal y de coche.
+- La compilación, lint y pruebas JVM pasan. La validación en 800x480, 1024x600, 1280x720, 200 % de fuente y una unidad de coche real sigue pendiente de esos equipos.
+
 ## Cambios de 0.3.0
 
 - La compilación incluye la preferencia persistente de inicio en modo coche y la entrada automática al detectar orientación horizontal.

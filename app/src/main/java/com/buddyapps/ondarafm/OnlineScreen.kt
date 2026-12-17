@@ -108,6 +108,8 @@ internal fun OnlinePanel(station: OnlineStation, state: OnlinePlayback, options:
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(localClock(options), Modifier.align(Alignment.End), fontWeight = FontWeight.Bold,
                 fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2)
+            Text(localDate(), Modifier.align(Alignment.End),
+                fontSize = if (car) 20.sp else 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(station.name, fontSize = if (car) 43.sp else 36.sp, lineHeight = if (car) 48.sp else 42.sp,
                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(status), color = if (state.phase == OnlinePhase.Failed) MaterialTheme.colorScheme.error
@@ -136,4 +138,5 @@ internal fun OnlineControls(station: OnlineStation, state: OnlinePlayback, model
             Text("⏭", Modifier.semantics { contentDescription = next }, fontSize = 22.sp)
         }
     }
+    VolumeControl(car)
 }

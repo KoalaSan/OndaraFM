@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.0 debug
+
+- El diseño de radio y coche incorpora fecha real junto al reloj, estado RDS/estéreo cuando el receptor lo entrega y escala FM rotulada con marcador exacto.
+- El modo coche muestra seis memorias persistentes y un control de volumen del sistema, además de silencio y búsqueda anterior/siguiente.
+
 ## 0.3.1 debug
 
 - El catálogo online queda completamente dentro de la aplicación: se elimina el enlace que llevaba al navegador y se mantiene el buscador local.

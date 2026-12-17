@@ -3,6 +3,7 @@ package com.buddyapps.ondarafm
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
@@ -332,6 +333,9 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
                 Text(localClock(options), Modifier.align(Alignment.End), fontWeight = FontWeight.Bold,
                     fontSize = if (car) 56.sp else 44.sp, lineHeight = if (car) 62.sp else 49.sp, maxLines = 2,
                     color = color.onSurface)
+                Text(localDate(), Modifier.align(Alignment.End),
+                    fontSize = if (car) 20.sp else 16.sp, color = color.onSurfaceVariant)
+                if (car) CarStatusStrip(radio)
                 if (!car) {
                     Text(listOfNotNull("FM", if (radio.rds.pi != null) stringResource(R.string.rds) else null,
                         radio.signal.stereo?.let { stringResource(if (it) R.string.stereo else R.string.mono) })
@@ -352,8 +356,9 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
                     radio.rds.pty?.let { Text(stringResource(R.string.pty, it), style = MaterialTheme.typography.labelMedium) }
                     if (radio.active) Text(stringResource(R.string.antenna_usb) + " · " + stringResource(routeLabel(route)),
                         color = color.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                    DialTicks(radio.frequency, Region.all[options.region])
                 }
+                DialTicks(radio.frequency, Region.all[options.region])
+                DialLabels(Region.all[options.region])
             }
         }
     }
@@ -398,6 +403,32 @@ private fun DialTicks(kHz: Int, region: Region) {
 }
 
 @Composable
+private fun DialLabels(region: Region) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(frequencyLabel(region.start), style = MaterialTheme.typography.labelMedium)
+        Text(frequencyLabel((region.start + region.end) / 2), style = MaterialTheme.typography.labelMedium)
+        Text(frequencyLabel(region.end), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun CarStatusStrip(radio: FmState) {
+    val labels = buildList {
+        add("FM")
+        if (radio.rds.pi != null) add("RDS")
+        if (radio.signal.stereo == true) add(stringResource(R.string.stereo).uppercase())
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        labels.forEach { label ->
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Text(label, Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
 internal fun localClock(options: Options): String {
     val context = LocalContext.current
     var now by remember { mutableStateOf(ZonedDateTime.now()) }
@@ -410,6 +441,19 @@ internal fun localClock(options: Options): String {
     val use24 = options.clock == 1 || (options.clock == 0 && android.text.format.DateFormat.is24HourFormat(context))
     val locale = LocalConfiguration.current.locales[0]
     return now.format(DateTimeFormatter.ofPattern(if (use24) "HH:mm" else "h:mm a", locale))
+}
+
+@Composable
+internal fun localDate(): String {
+    val locale = LocalConfiguration.current.locales[0]
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = ZonedDateTime.now()
+            delay(60_000)
+        }
+    }
+    return now.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))
 }
 
 @Composable
@@ -432,6 +476,7 @@ private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: B
                 if (car && radio.active) model.seek(1) else model.step(1)
             }
         }
+        VolumeControl(car)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlyphButton(if (station?.favorite == true) "♥" else "♡",
                 if (station?.favorite == true) R.string.unfavorite else R.string.favorite,
@@ -440,6 +485,25 @@ private fun Controls(radio: FmState, station: Station?, opening: Boolean, car: B
                 Modifier.weight(1f).heightIn(min = size), enabled = radio.active, onClick = model::mute)
         }
         if (opening) Text(stringResource(R.string.connecting), color = MaterialTheme.colorScheme.secondary)
+    }
+}
+
+@Composable
+internal fun VolumeControl(car: Boolean) {
+    val context = LocalContext.current
+    val audio = remember { context.getSystemService(AudioManager::class.java) }
+    val max = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var volume by remember { mutableFloatStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
+    val volumeLabel = stringResource(R.string.volume)
+    Row(Modifier.fillMaxWidth().heightIn(min = if (car) 64.dp else 48.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(if (volume <= 0f) "🔇" else "🔊", Modifier.semantics {
+            contentDescription = volumeLabel
+        }, fontSize = if (car) 26.sp else 22.sp)
+        Slider(value = volume, onValueChange = {
+            volume = it
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, it.roundToInt(), 0)
+        }, valueRange = 0f..max.toFloat(), steps = (max - 1).coerceAtLeast(0), modifier = Modifier.weight(1f))
     }
 }
 
@@ -553,11 +617,21 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
-    if (favorites.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        favorites.take(3).forEach { station ->
-            FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = Modifier.heightIn(min = 64.dp)) {
-                Text(station.manual ?: station.rds ?: frequencyLabel(station.frequency), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val slots = favorites.take(6)
+    FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(6) { index ->
+            val station = slots.getOrNull(index)
+            val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
+            val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
+            if (station == null) {
+                OutlinedButton(onClick = {}, enabled = false, modifier = button) {
+                    Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            } else {
+                FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = button) {
+                    Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
