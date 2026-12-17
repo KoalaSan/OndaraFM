@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.3
+
+- El modo coche fuerza horizontal y libera la orientación al salir, para que el panel de conducción no se muestre en vertical.
+
 ## Cambios de 0.4.2
 
 - El modo coche es la vista inicial por defecto en instalaciones nuevas, con tema oscuro rosado y controles grandes; el usuario puede cambiarlo en Ajustes.

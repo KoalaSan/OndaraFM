@@ -3,6 +3,7 @@ package com.buddyapps.ondarafm
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
@@ -129,6 +130,13 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     }
     LaunchedEffect(orientation) {
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) car = true
+    }
+    LaunchedEffect(car) {
+        (context as? ComponentActivity)?.requestedOrientation = if (car) {
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
     LaunchedEffect(model) {
         if (model.startupOptions().carOnStart) car = true

@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.3 debug
+
+- El modo coche bloquea la actividad en orientación horizontal mientras está activo; al salir, el móvil recupera la orientación normal.
+
 ## 0.4.2 debug
 
 - El coche pasa a ser la experiencia predeterminada: arranca con controles grandes, se mantiene la activación automática al girar y la opción se puede desactivar desde Ajustes.
