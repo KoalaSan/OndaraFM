@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.11 debug
+
+- Las memorias rápidas compactas comparten línea con su título para asegurar que las seis tarjetas se mantengan visibles en el dashboard del coche.
+
 ## 0.4.10 debug
 
 - El dashboard horizontal agrupa las seis memorias y el volumen en una franja inferior visible, evitando que queden fuera de pantalla.

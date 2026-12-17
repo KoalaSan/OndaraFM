@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.11
+
+- Se valida que el título y las seis memorias rápidas quedan en una sola franja visible junto al volumen en horizontal.
+
 ## Cambios de 0.4.10
 
 - Se comprueba que las seis memorias y el volumen quedan visibles simultáneamente en el dashboard horizontal, sin desplazamiento vertical.

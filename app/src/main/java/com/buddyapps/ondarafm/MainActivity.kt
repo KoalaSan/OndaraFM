@@ -770,9 +770,7 @@ private fun OnlineDashboard(station: OnlineStation, state: OnlinePlayback, optio
 private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: Boolean = false,
     modifier: Modifier = Modifier) {
     val slots = favorites.take(6)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 8.dp)) {
-        Text(stringResource(R.string.car_memories), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val cards: @Composable () -> Unit = {
         FlowRow(maxItemsInEachRow = if (compact) 6 else 3,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
@@ -812,6 +810,20 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: B
                     }
                 }
             }
+        }
+    }
+    if (compact) {
+        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.car_memories), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(Modifier.weight(1f)) { cards() }
+        }
+    } else {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.car_memories), style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            cards()
         }
     }
 }
