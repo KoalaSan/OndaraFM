@@ -15,6 +15,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -129,19 +131,29 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var car by rememberSaveable {
         mutableStateOf(options.carOnStart || orientation == Configuration.ORIENTATION_LANDSCAPE)
     }
+    var previousOrientation by rememberSaveable { mutableIntStateOf(orientation) }
     var autoScanTriggered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(orientation) {
-        if (orientation == Configuration.ORIENTATION_LANDSCAPE) car = true
+        // Auto-enter only when the user actually rotates into landscape. This
+        // leaves the Exit button usable while the display is still landscape.
+        if (orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            previousOrientation != Configuration.ORIENTATION_LANDSCAPE) car = true
+        previousOrientation = orientation
     }
     LaunchedEffect(car) {
-        (context as? ComponentActivity)?.requestedOrientation = if (car) {
-            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        val activity = context as? ComponentActivity
+        activity?.requestedOrientation = if (car) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        activity?.let {
+            val insets = WindowCompat.getInsetsController(it.window, it.window.decorView)
+            if (car) {
+                insets.systemBarsBehavior =
+                    androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                insets.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                insets.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
-    }
-    LaunchedEffect(model) {
-        if (model.startupOptions().carOnStart) car = true
     }
     LaunchedEffect(options.autoScan, radio.active, radio.scanning, demo) {
         if (!radio.active) autoScanTriggered = false

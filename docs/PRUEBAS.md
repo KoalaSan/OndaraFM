@@ -1,5 +1,10 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.12
+
+- Se valida que salir del modo coche no lo reactiva mientras la orientación sigue en horizontal.
+- Se valida la pantalla completa inmersiva del modo coche y la restauración de las barras al volver a la vista normal.
+
 ## Cambios de 0.4.11
 
 - Se valida que el título y las seis memorias rápidas quedan en una sola franja visible junto al volumen en horizontal.

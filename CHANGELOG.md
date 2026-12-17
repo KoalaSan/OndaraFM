@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.12 debug
+
+- Corregida la salida del modo coche al permanecer momentáneamente en horizontal; ahora el botón de salida no se reactiva solo.
+- El modo coche oculta las barras del sistema y queda en pantalla completa, mostrando las barras temporalmente si se desliza desde el borde.
+
 ## 0.4.11 debug
 
 - Las memorias rápidas compactas comparten línea con su título para asegurar que las seis tarjetas se mantengan visibles en el dashboard del coche.
