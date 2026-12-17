@@ -32,6 +32,7 @@
     <string name="unmute">Unmute</string>
     <string name="volume">Volume</string>
     <string name="memory_empty">Empty</string>
+    <string name="car_memories">Quick memories</string>
     <string name="favorite">Save station</string>
     <string name="add_favorite">Add to favorites</string>
     <string name="station_saved">Station saved.</string>

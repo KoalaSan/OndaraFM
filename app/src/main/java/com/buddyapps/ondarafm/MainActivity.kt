@@ -86,22 +86,22 @@ private enum class Page(val title: Int, val icon: String) {
 @Composable
 private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val night = darkColorScheme(primary = Color(0xFFD8B6FF), onPrimary = Color(0xFF3B1267),
-        primaryContainer = Color(0xFF522987), onPrimaryContainer = Color(0xFFF3E5FF),
-        secondary = Color(0xFF67E3D0), background = Color(0xFF0C0816), surface = Color(0xFF130D20),
-        surfaceContainer = Color(0xFF1E142F), surfaceContainerHigh = Color(0xFF2A1D40),
-        onSurface = Color(0xFFF3EBFF), onSurfaceVariant = Color(0xFFCDC1E0), outline = Color(0xFF877599))
+    val night = darkColorScheme(primary = Color(0xFFFF8FC8), onPrimary = Color(0xFF4A0C2A),
+        primaryContainer = Color(0xFF76244F), onPrimaryContainer = Color(0xFFFFD9E9),
+        secondary = Color(0xFFFFB1D5), background = Color(0xFF10090E), surface = Color(0xFF181016),
+        surfaceContainer = Color(0xFF281722), surfaceContainerHigh = Color(0xFF38202E),
+        onSurface = Color(0xFFFFF0F6), onSurfaceVariant = Color(0xFFE0C1CF), outline = Color(0xFFA77D91))
     val colors = when (theme) {
-        1 -> lightColorScheme(primary = Color(0xFF622AA0), secondary = Color(0xFF0F665C),
-            primaryContainer = Color(0xFFEDE0FF), background = Color(0xFFFAF7FF),
+        1 -> lightColorScheme(primary = Color(0xFFA01555), secondary = Color(0xFF7C2850),
+            primaryContainer = Color(0xFFFFD9E7), background = Color(0xFFFFF8FB),
             surface = Color(0xFFFAF7FF), surfaceContainer = Color(0xFFF0E8F8))
         2 -> if (android.os.Build.VERSION.SDK_INT >= 31) {
             if (androidx.compose.foundation.isSystemInDarkTheme()) dynamicDarkColorScheme(context)
             else dynamicLightColorScheme(context)
         } else night
         3 -> night.copy(background = Color.Black, surface = Color.Black, onSurface = Color.White,
-            onSurfaceVariant = Color.White, primary = Color(0xFFE5CAFF), secondary = Color(0xFF96FFF1),
-            surfaceContainer = Color(0xFF1A1327), outline = Color.White)
+            onSurfaceVariant = Color.White, primary = Color(0xFFFFB3D8), secondary = Color(0xFFFFD9E8),
+            surfaceContainer = Color(0xFF24141D), outline = Color.White)
         else -> night
     }
     MaterialExpressiveTheme(colorScheme = colors, content = content)
@@ -121,10 +121,12 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val timer by model.timer.collectAsState()
     val selected = stations.firstOrNull { it.frequency == radio.frequency }
     val favorites = stations.filter(Station::favorite).sortedBy(Station::position)
+    val orientation = LocalConfiguration.current.orientation
     var page by rememberSaveable { mutableStateOf(Page.Radio) }
     var showOnline by rememberSaveable { mutableStateOf(online.active || online.phase == OnlinePhase.Paused) }
-    var car by rememberSaveable { mutableStateOf(false) }
-    val orientation = LocalConfiguration.current.orientation
+    var car by rememberSaveable {
+        mutableStateOf(options.carOnStart || orientation == Configuration.ORIENTATION_LANDSCAPE)
+    }
     LaunchedEffect(orientation) {
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) car = true
     }
@@ -593,7 +595,7 @@ private fun CarScreen(radio: FmState, station: Station?, favorites: List<Station
 @Composable
 private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () -> Unit,
     panel: @Composable (Modifier) -> Unit, controls: @Composable () -> Unit, status: @Composable () -> Unit = {}) {
-    Surface(Modifier.fillMaxSize(), color = Color(0xFF08060D)) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF10090E)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val wide = maxWidth >= 600.dp && maxWidth > maxHeight
             Column(verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -602,7 +604,7 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(stringResource(if (online) R.string.source_online else R.string.source_antenna),
+                        Text(stringResource(R.string.car) + " · " + stringResource(if (online) R.string.source_online else R.string.source_antenna),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     }
                     Button(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
@@ -631,19 +633,23 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
 @Composable
 private fun CarFavorites(favorites: List<Station>, model: RadioModel) {
     val slots = favorites.take(6)
-    FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(6) { index ->
-            val station = slots.getOrNull(index)
-            val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
-            val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
-            if (station == null) {
-                OutlinedButton(onClick = {}, enabled = false, modifier = button) {
-                    Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            } else {
-                FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = button) {
-                    Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.car_memories), style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(6) { index ->
+                val station = slots.getOrNull(index)
+                val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
+                val button = Modifier.widthIn(min = 96.dp).heightIn(min = 64.dp)
+                if (station == null) {
+                    OutlinedButton(onClick = {}, enabled = false, modifier = button) {
+                        Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                } else {
+                    FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = button) {
+                        Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

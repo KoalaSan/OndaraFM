@@ -1,5 +1,10 @@
 # Registro de cambios
 
+## 0.4.2 debug
+
+- El coche pasa a ser la experiencia predeterminada: arranca con controles grandes, se mantiene la activación automática al girar y la opción se puede desactivar desde Ajustes.
+- La identidad visual principal usa negro y rosa para mejorar lectura nocturna sin distraer durante la conducción; la vista móvil conserva el contenido como versión secundaria.
+
 ## 0.4.1 debug
 
 - El modo coche prioriza una composición oscura y legible: cabecera de fuente, reloj y fecha centrados, estado agrupado, escala FM visible y controles grandes en horizontal o vertical.

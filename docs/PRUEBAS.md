@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.2
+
+- El modo coche es la vista inicial por defecto en instalaciones nuevas, con tema oscuro rosado y controles grandes; el usuario puede cambiarlo en Ajustes.
+
 ## Cambios de 0.4.1
 
 - Se refuerza la composición car-first con cabecera, panel centrado y distribución adaptable a pantallas horizontales y verticales.

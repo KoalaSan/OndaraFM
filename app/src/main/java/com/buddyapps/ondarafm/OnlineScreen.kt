@@ -46,7 +46,8 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SourcePicker(online: Boolean, change: (Boolean) -> Unit, modifier: Modifier = Modifier, car: Boolean = false) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = if (car) Arrangement.Center else Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(false to R.string.source_antenna, true to R.string.source_online).forEach { (isOnline, label) ->
             val current = online == isOnline
             val button = Modifier.heightIn(min = if (car) 64.dp else 48.dp).semantics { selected = current }
