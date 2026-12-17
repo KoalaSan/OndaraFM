@@ -351,7 +351,7 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
                 Text(localDate(), Modifier.align(headingAlignment),
                     fontSize = if (compact) 16.sp else if (car) 20.sp else 16.sp,
                     color = color.onSurfaceVariant, textAlign = headingTextAlign)
-                if (car) CarStatusStrip(radio)
+                if (car) CarStatusStrip(radio, compact)
                 if (!car) {
                     Text(listOfNotNull("FM", if (radio.rds.pi != null) stringResource(R.string.rds) else null,
                         radio.signal.stereo?.let { stringResource(if (it) R.string.stereo else R.string.mono) })
@@ -367,7 +367,8 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
                 if (title != frequency) Text(frequency, Modifier.fillMaxWidth(), fontSize = if (compact) 20.sp else if (car) 24.sp else 31.sp,
                     fontWeight = FontWeight.SemiBold, color = color.primary,
                     textAlign = if (car) TextAlign.Center else TextAlign.Start)
-                if (!car || radio.active) Text(status, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium,
+                if (!car || radio.active) Text(status, Modifier.fillMaxWidth(),
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
                     color = if (quality == null) color.onSurfaceVariant else color.secondary,
                     textAlign = if (car) TextAlign.Center else TextAlign.Start)
                 if (!car) {
@@ -376,8 +377,8 @@ private fun StationPanel(radio: FmState, station: Station?, options: Options, ca
                     if (radio.active) Text(stringResource(R.string.antenna_usb) + " · " + stringResource(routeLabel(route)),
                         color = color.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
-                DialTicks(radio.frequency, Region.all[options.region])
-                DialLabels(Region.all[options.region])
+                DialTicks(radio.frequency, Region.all[options.region], compact)
+                DialLabels(Region.all[options.region], compact)
             }
         }
     }
@@ -407,10 +408,10 @@ private fun SignalArtwork(modifier: Modifier) {
 }
 
 @Composable
-private fun DialTicks(kHz: Int, region: Region) {
+private fun DialTicks(kHz: Int, region: Region, compact: Boolean = false) {
     val color = MaterialTheme.colorScheme.primary
     val neutral = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(if (compact) 16.dp else 22.dp)) {
         for (tick in 0..28) {
             val x = size.width * tick / 28
             val h = if (tick % 4 == 0) size.height * .75f else size.height * .35f
@@ -422,16 +423,17 @@ private fun DialTicks(kHz: Int, region: Region) {
 }
 
 @Composable
-private fun DialLabels(region: Region) {
+private fun DialLabels(region: Region, compact: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(frequencyLabel(region.start), style = MaterialTheme.typography.labelMedium)
-        Text(frequencyLabel((region.start + region.end) / 2), style = MaterialTheme.typography.labelMedium)
-        Text(frequencyLabel(region.end), style = MaterialTheme.typography.labelMedium)
+        val style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
+        Text(frequencyLabel(region.start), style = style)
+        Text(frequencyLabel((region.start + region.end) / 2), style = style)
+        Text(frequencyLabel(region.end), style = style)
     }
 }
 
 @Composable
-private fun CarStatusStrip(radio: FmState) {
+private fun CarStatusStrip(radio: FmState, compact: Boolean = false) {
     val labels = buildList {
         add("FM")
         if (radio.rds.pi != null) add("RDS")
@@ -440,8 +442,10 @@ private fun CarStatusStrip(radio: FmState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         labels.forEach { label ->
             Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Text(label, Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(label, Modifier.padding(horizontal = if (compact) 6.dp else 10.dp,
+                    vertical = if (compact) 2.dp else 5.dp),
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -611,7 +615,7 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
     Surface(Modifier.fillMaxSize(), color = Color(0xFF10090E)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val wide = maxWidth >= 600.dp && maxWidth > maxHeight
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 14.dp),
                 modifier = if (wide) Modifier.fillMaxSize()
                 else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -621,7 +625,7 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
                         Text(stringResource(R.string.car) + " · " + stringResource(if (online) R.string.source_online else R.string.source_antenna),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     }
-                    Button(onClick = exit, modifier = Modifier.heightIn(min = 64.dp)) {
+                    Button(onClick = exit, modifier = Modifier.heightIn(min = if (wide) 52.dp else 64.dp)) {
                         Text(stringResource(R.string.exit_car))
                     }
                 }
@@ -648,10 +652,10 @@ private fun CarFrame(online: Boolean, selectSource: (Boolean) -> Unit, exit: () 
 private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: Boolean = false) {
     val slots = favorites.take(6)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.car_memories), style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.car_memories), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(maxItemsInEachRow = 3, horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
             repeat(6) { index ->
                 val station = slots.getOrNull(index)
                 val label = station?.manual ?: station?.rds ?: stringResource(R.string.memory_empty)
@@ -659,11 +663,13 @@ private fun CarFavorites(favorites: List<Station>, model: RadioModel, compact: B
                     .heightIn(min = if (compact) 52.dp else 64.dp)
                 if (station == null) {
                     OutlinedButton(onClick = {}, enabled = false, modifier = button) {
-                        Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${index + 1}\n$label", maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            fontSize = if (compact) 12.sp else 16.sp, lineHeight = if (compact) 14.sp else 20.sp)
                     }
                 } else {
                     FilledTonalButton(onClick = { model.tune(station.frequency) }, modifier = button) {
-                        Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("${index + 1}  $label", maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            fontSize = if (compact) 12.sp else 16.sp, lineHeight = if (compact) 14.sp else 20.sp)
                     }
                 }
             }
