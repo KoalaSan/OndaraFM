@@ -81,6 +81,7 @@
     <string name="clock_12">12 hours</string>
     <string name="keep_screen">Keep screen on</string>
     <string name="car_open_on_start">Always open in car mode</string>
+    <string name="auto_scan">Scan stations when turning on</string>
     <string name="sleep">Sleep timer</string>
     <string name="sleep_none">Off</string>
     <string name="minutes">%1$d min</string>

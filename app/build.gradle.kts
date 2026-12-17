@@ -10,8 +10,8 @@ android {
         applicationId = "com.buddyapps.ondarafm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.4.5"
+        versionCode = 15
+        versionName = "0.4.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }

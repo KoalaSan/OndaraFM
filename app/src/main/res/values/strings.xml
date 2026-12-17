@@ -81,6 +81,7 @@
     <string name="clock_12">12 horas</string>
     <string name="keep_screen">Mantener pantalla encendida</string>
     <string name="car_open_on_start">Abrir siempre en modo coche</string>
+    <string name="auto_scan">Buscar emisoras al encender</string>
     <string name="sleep">Temporizador de apagado</string>
     <string name="sleep_none">Desactivado</string>
     <string name="minutes">%1$d min</string>

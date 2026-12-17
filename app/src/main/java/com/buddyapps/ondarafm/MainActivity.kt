@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -128,6 +129,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var car by rememberSaveable {
         mutableStateOf(options.carOnStart || orientation == Configuration.ORIENTATION_LANDSCAPE)
     }
+    var autoScanTriggered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(orientation) {
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) car = true
     }
@@ -140,6 +142,13 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     }
     LaunchedEffect(model) {
         if (model.startupOptions().carOnStart) car = true
+    }
+    LaunchedEffect(options.autoScan, radio.active, radio.scanning, demo) {
+        if (!radio.active) autoScanTriggered = false
+        if (options.autoScan && radio.active && !radio.scanning && !autoScanTriggered) {
+            autoScanTriggered = true
+            model.scan()
+        }
     }
     var confirmCar by rememberSaveable { mutableStateOf(false) }
     var confirmRecord by rememberSaveable { mutableStateOf(false) }
@@ -781,13 +790,13 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
             Choices(R.string.region, listOf(R.string.europe, R.string.americas, R.string.japan), options.region, model::region)
         }
         SettingsCard {
-            Choices(R.string.appearance, listOf(R.string.theme_night, R.string.theme_day, R.string.theme_dynamic, R.string.theme_contrast),
-                options.theme) { model.option(Settings.theme, it) }
+            ThemeChoices(options.theme) { model.option(Settings.theme, it) }
             Choices(R.string.clock, listOf(R.string.clock_system, R.string.clock_24, R.string.clock_12), options.clock) {
                 model.option(Settings.clock, it)
             }
             Toggle(R.string.keep_screen, options.keepOn) { model.option(Settings.keepOn, it) }
             Toggle(R.string.car_open_on_start, options.carOnStart) { model.option(Settings.carOnStart, it) }
+            Toggle(R.string.auto_scan, options.autoScan) { model.option(Settings.autoScan, it) }
         }
         SettingsCard {
             Text(stringResource(R.string.sleep), style = MaterialTheme.typography.titleMedium)
@@ -860,6 +869,28 @@ private fun Choices(heading: Int, choices: List<Int>, selected: Int, choose: (In
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEachIndexed { index, id ->
             FilterChip(selected == index, { choose(index) }, label = { Text(stringResource(id)) })
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemeChoices(selected: Int, choose: (Int) -> Unit) {
+    val themes = listOf(
+        R.string.theme_night to Color(0xFFFF8FC8),
+        R.string.theme_day to Color(0xFFA01555),
+        R.string.theme_dynamic to MaterialTheme.colorScheme.secondary,
+        R.string.theme_contrast to Color.White,
+    )
+    Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        themes.forEachIndexed { index, (label, swatch) ->
+            FilterChip(selected == index, { choose(index) }, label = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(swatch))
+                    Text(stringResource(label))
+                }
+            })
         }
     }
 }

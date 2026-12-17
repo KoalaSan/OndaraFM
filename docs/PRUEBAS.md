@@ -1,5 +1,9 @@
 # Verificación de Ondara FM
 
+## Cambios de 0.4.6
+
+- Ajustes expone el selector visual de temas y el auto-scan configurable al encender.
+
 ## Cambios de 0.4.5
 
 - Se validan las seis memorias rápidas en una fila horizontal sin scroll.

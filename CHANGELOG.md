@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 0.4.6 debug
+
+- Ajustes muestra los temas con muestras de color y añade el auto-scan opcional al encender la radio; se ejecuta una sola vez por activación.
+
 ## 0.4.5 debug
 
 - Las seis memorias rápidas se muestran en una única fila en horizontal para evitar cualquier desplazamiento adicional.
