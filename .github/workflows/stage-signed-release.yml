@@ -1,0 +1,109 @@
+name: Stage persistent signed Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      checked_run:
+        description: ID of successful source CI run
+        required: true
+        type: string
+      artifact:
+        description: Name of verified unsigned artifact from that run
+        required: true
+        type: string
+      version:
+        description: Version name to stage
+        required: true
+        type: string
+      code:
+        description: Android versionCode
+        required: true
+        type: string
+      source_sha:
+        description: Exact tested main branch commit
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency: stable-signing
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: koalasan-production
+    env:
+      APP_PACKAGE: es.koalasan.ondarafm
+      APP_NAME: OndaraFM
+      CHECKED_RUN: ${{ inputs.checked_run }}
+      INPUT_ARTIFACT: ${{ inputs.artifact }}
+      VERSION: ${{ inputs.version }}
+      CODE: ${{ inputs.code }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      EXPECTED_SIGNER: ${{ vars.KOALASAN_RELEASE_CERT_SHA256 }}
+    steps:
+      - name: Validate source CI and obtain the exact artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECKED_RUN" =~ ^[0-9]+$ && "$INPUT_ARTIFACT" =~ ^[A-Za-z0-9._-]+$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$CODE" =~ ^[1-9][0-9]*$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SIGNER" =~ ^[0-9a-f]{64}$ ]]
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CHECKED_RUN" > "$RUNNER_TEMP/checked-run.json"
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success" and .status == "completed"' "$RUNNER_TEMP/checked-run.json" >/dev/null
+          gh run download "$CHECKED_RUN" --repo "$GITHUB_REPOSITORY" --name "$INPUT_ARTIFACT" --dir checked
+          mapfile -t apks < <(find checked -type f -name '*unsigned.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" candidate.apk
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'build-tools;36.0.0' 'build-tools;37.0.0'
+      - name: Verify and sign without releasing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do test -n "${!v}"; done
+          umask 077
+          ring="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$ring"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$ring"
+          bt="$ANDROID_HOME/build-tools/37.0.0"
+          check() {
+            "$bt/aapt2" dump badging "$1" > "$RUNNER_TEMP/badge.txt"
+            grep -F "package: name='$APP_PACKAGE' versionCode='$CODE' versionName='$VERSION'" "$RUNNER_TEMP/badge.txt"
+            if grep -q '^application-debuggable' "$RUNNER_TEMP/badge.txt"; then exit 1; fi
+          }
+          check candidate.apk
+          if "$bt/apksigner" verify candidate.apk; then exit 1; fi
+          mkdir -p dist
+          "$bt/zipalign" -P 16 -f 4 candidate.apk "$RUNNER_TEMP/aligned.apk"
+          apk="dist/$APP_NAME-$VERSION.apk"
+          "$bt/apksigner" sign --ks "$ring" --ks-key-alias "$RELEASE_KEY_ALIAS" --ks-pass env:RELEASE_KEYSTORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          check "$apk"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/sig.txt"
+          actual=$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-f]{64})$/\1/p' "$RUNNER_TEMP/sig.txt" | sort -u)
+          test "$actual" = "$EXPECTED_SIGNER"
+          python3 - "$apk" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          meta={'packageName':os.environ['APP_PACKAGE'],'versionCode':int(os.environ['CODE']),'versionName':os.environ['VERSION'],'apkName':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          (p.parent/'update.json').write_text(json.dumps(meta,indent=2)+'\n')
+          PY
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          printf '%s\n' "$SOURCE_SHA" > dist/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
