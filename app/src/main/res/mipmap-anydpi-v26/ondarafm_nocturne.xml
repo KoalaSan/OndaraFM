@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ondarafm_nocturne_base"/>
+    <foreground android:drawable="@drawable/ondarafm_nocturne_art"/>
+</adaptive-icon>
