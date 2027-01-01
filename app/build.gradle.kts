@@ -7,7 +7,7 @@ android {
     namespace = "com.buddyapps.ondarafm"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.buddyapps.ondarafm"
+        applicationId = "es.koalasan.ondarafm"
         minSdk = 28
         targetSdk = 36
         versionCode = 28
@@ -16,7 +16,7 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
-        debug { buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
+        debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug"; buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
         release { signingConfig = null; buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
     }
     compileOptions {

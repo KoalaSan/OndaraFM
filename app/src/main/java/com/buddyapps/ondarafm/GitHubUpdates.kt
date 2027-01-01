@@ -53,8 +53,8 @@ internal object UpdateInterlock {
 
 /** GitHub-only, user-confirmed updater. Background checks never download or launch installers. */
 internal object GitHubUpdates {
-    const val ACTION_CHECK = "com.buddyapps.ondarafm.CHECK_GITHUB_UPDATE"
-    const val ACTION_OPEN_UPDATES = "com.buddyapps.ondarafm.OPEN_GITHUB_UPDATE"
+    const val ACTION_CHECK = BuildConfig.APPLICATION_ID + ".CHECK_GITHUB_UPDATE"
+    const val ACTION_OPEN_UPDATES = BuildConfig.APPLICATION_ID + ".OPEN_GITHUB_UPDATE"
     private const val CHANNEL_ID = "github_updates"
     private const val NOTIFICATION_ID = 14014
     private const val PREFS = "github_updates"

@@ -12,7 +12,7 @@ source = (pathlib.Path(__file__).resolve().parents[1] / 'app/build.gradle.kts').
 code, = re.findall(r'\bversionCode\s*=\s*(\d+)', source)
 name, = re.findall(r'\bversionName\s*=\s*"(\d+\.\d+\.\d+)"', source)
 text = subprocess.check_output([str(aapt), 'dump', 'badging', str(apk)], text=True)
-assert f"package: name='com.buddyapps.ondarafm' versionCode='{code}' versionName='{name}'" in text
+assert f"package: name='es.koalasan.ondarafm' versionCode='{code}' versionName='{name}'" in text
 assert "sdkVersion:'28'" in text and "targetSdkVersion:'36'" in text
 assert 'application-debuggable' not in text
 assert "launchable-activity: name='com.buddyapps.ondarafm.MainActivity'" in text

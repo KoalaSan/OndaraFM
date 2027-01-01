@@ -21,7 +21,7 @@ cert = subprocess.check_output([a.apksigner, 'verify', '--print-certs', str(a.ap
 assert re.findall(r'Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]+)', cert) == [expected], 'Signer mismatch'
 badging = subprocess.check_output([a.aapt, 'dump', 'badging', str(a.apk)], text=True)
 m = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
-assert m and m[1] == 'com.buddyapps.ondarafm' and int(m[2]) > 27 and re.fullmatch(r'\d+\.\d+\.\d+', m[3]), 'Not a valid Ondara FM production identity/version'
+assert m and m[1] == 'es.koalasan.ondarafm' and int(m[2]) > 27 and re.fullmatch(r'\d+\.\d+\.\d+', m[3]), 'Not a valid Ondara FM production identity/version'
 assert 'application-debuggable' not in badging, 'Do not publish debug builds'
 with a.apk.open('rb') as f:
     sha = hashlib.file_digest(f, 'sha256').hexdigest()

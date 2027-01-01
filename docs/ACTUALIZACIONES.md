@@ -1,6 +1,6 @@
 # Actualizaciones seguras de Ondara FM
 
-La versión propuesta en esta rama es **0.4.19 (versionCode 28)**; conserva el identificador `com.buddyapps.ondarafm`. Los dos APK públicos anteriores son de depuración: 0.4.17/código 26 y 0.4.18/código 27. Se comprobó su SHA-256 contra los assets de GitHub, su package y firma con `aapt` y `apksigner`: certificados **diferentes** entre versiones. No se puede asumir compatibilidad de actualización entre esas instalaciones. No existe `update.json` en las Releases antiguas.
+La versión propuesta en esta rama es **0.4.19 (versionCode 28)**; usa el identificador independiente `es.koalasan.ondarafm`; el paquete de prueba es `es.koalasan.ondarafm.debug`. El paquete legacy `com.buddyapps.ondarafm` queda intacto. Los dos APK públicos anteriores son de depuración: 0.4.17/código 26 y 0.4.18/código 27. Se comprobó su SHA-256 contra los assets de GitHub, su package y firma con `aapt` y `apksigner`: certificados **diferentes** entre versiones. No se puede asumir compatibilidad de actualización entre esas instalaciones. No existe `update.json` en las Releases antiguas.
 
 ## Uso
 
@@ -11,7 +11,7 @@ La versión propuesta en esta rama es **0.4.19 (versionCode 28)**; conserva el i
 
 ## Primera versión estable y migración
 
-La publicación anterior se automatizaba con `assembleDebug` en runners desechables. Como sus certificados verificados difieren, un nuevo certificado de producción no podrá actualizar una instalación antigua firmada por otro certificado, salvo que el propietario disponga de la clave privada exacta de esa instalación. La primera instalación estable requiere entonces una transición voluntaria: exportar emisoras/favoritos en Ajustes → Exportar JSON/CSV y exportar cada WAV deseado desde Grabaciones antes de aceptar una desinstalación manual. Esos archivos son copias externas; la app actual no ofrece una restauración automática de esos formatos y se perderían preferencias/estaciones locales no reintroducidas. no prometemos migración completa. Nunca borrar los datos sin decisión expresa. Tras instalar la versión estable, mantener una clave persistente exclusiva, respaldada fuera del repositorio, y versionCode ascendente en futuras versiones.
+La publicación anterior se automatizaba con `assembleDebug` en runners desechables. Como sus certificados verificados difieren, se ha elegido una instalación estable independiente que puede coexistir con la antigua. **No desinstalar ni borrar datos**: la versión antigua conserva sus estaciones, grabaciones y preferencias en su almacenamiento privado; la versión nueva empieza con sus propios datos. Desde la antigua se puede exportar emisoras/favoritos en Ajustes → Exportar JSON/CSV y exportar cada WAV deseado desde Grabaciones. Esos archivos son copias externas; la app actual no ofrece una restauración automática de esos formatos y las estaciones deberán reintroducirse si se quieren en la versión nueva. Tras instalar la versión estable, mantener una clave persistente exclusiva, respaldada fuera del repositorio, y versionCode ascendente en futuras versiones.
 
 ## Publicación (separada del CI de prueba)
 

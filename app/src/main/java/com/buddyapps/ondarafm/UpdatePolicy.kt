@@ -6,7 +6,7 @@ import java.util.Locale
 /** Pure release and radio safety policies; host-tested, no Android or network dependency. */
 internal object UpdatePolicy {
     const val REPOSITORY = "KoalaSan/OndaraFM"
-    const val PACKAGE = "com.buddyapps.ondarafm"
+    const val PACKAGE = "es.koalasan.ondarafm"
     const val APK_LIMIT = 256L * 1024L * 1024L
     const val MANIFEST_LIMIT = 64L * 1024L
     private val hosts = setOf("api.github.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com")

@@ -29,7 +29,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-                <action android:name="com.buddyapps.ondarafm.CHECK_GITHUB_UPDATE"/>
+                <action android:name="${applicationId}.CHECK_GITHUB_UPDATE"/>
             </intent-filter>
         </receiver>
     </application>

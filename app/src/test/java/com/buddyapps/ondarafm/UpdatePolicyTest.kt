@@ -10,9 +10,9 @@ class UpdatePolicyTest {
     private val manifest = UpdatePolicy.Asset("update.json", "uploaded", base + "update.json", 200, "sha256:$hash")
     private val apk = UpdatePolicy.Asset("ondara-fm-0.4.20.apk", "uploaded", base + "ondara-fm-0.4.20.apk", 34_000_000, "sha256:$hash")
     private val release = UpdatePolicy.Release("v0.4.20", false, false, listOf(manifest, apk))
-    private val metadata = UpdatePolicy.Metadata("com.buddyapps.ondarafm", 29, "0.4.20", apk.name, hash)
+    private val metadata = UpdatePolicy.Metadata("es.koalasan.ondarafm", 29, "0.4.20", apk.name, hash)
     private fun resolve(r: UpdatePolicy.Release = release, m: UpdatePolicy.Metadata = metadata,
-                        pkg: String = "com.buddyapps.ondarafm", code: Long = 28) = UpdatePolicy.resolve(r, m, pkg, code)
+                        pkg: String = "es.koalasan.ondarafm", code: Long = 28) = UpdatePolicy.resolve(r, m, pkg, code)
 
     @Test fun exactPublicStableReleaseAccepted() {
         val update = resolve()
@@ -29,7 +29,7 @@ class UpdatePolicyTest {
     }
 
     @Test fun deprecatedDebugOrWrongPackageCannotBeSelected() {
-        assertNull(resolve(m = metadata.copy(pkg = "com.buddyapps.ondarafm.debug")))
+        assertNull(resolve(m = metadata.copy(pkg = "es.koalasan.ondarafm.debug")))
         assertNull(resolve(pkg = "other.app"))
         assertNull(resolve(code = 29))
         assertNull(resolve(code = 30))
