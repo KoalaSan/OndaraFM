@@ -26,3 +26,7 @@ Consulta [los resultados de pruebas](docs/PRUEBAS.md), [las fuentes online](docs
 ## Actualizaciones
 
 Las releases se publican en [KoalaSan/OndaraFM](https://github.com/KoalaSan/OndaraFM/releases). Ondara FM comprueba periódicamente la release más reciente y puede avisar mediante una notificación; el aviso abre la página oficial para que el usuario revise y descargue el APK manualmente. Para publicar una versión, crea una etiqueta `vX.Y.Z`; GitHub Actions compila el APK, genera su SHA-256 y crea la release.
+
+## Actualizaciones desde GitHub
+
+La rama de mejora propone un actualizador integrado y verificable. Consulta [ACTUALIZACIONES.md](docs/ACTUALIZACIONES.md) para el flujo de firma estable, protección de la radio y migración desde APK debug anteriores.

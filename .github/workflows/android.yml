@@ -12,18 +12,20 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865'
       - run: |
           ndk="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64"
           CC="$ndk/bin/clang" radio/native/build.sh radio/native/upstream "$ndk/sysroot" arm64-v8a
           CC="$ndk/bin/clang" radio/native/build.sh radio/native/upstream "$ndk/sysroot" x86_64
-      - run: ./gradlew :radio:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:writeRuntimeComponents
+      - run: ./gradlew :radio:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:writeRuntimeComponents
       - run: python3 tooling/make-sbom.py
+      - name: Verify production variant, without signing
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          python3 tooling/verify-production.py app/build/outputs/apk/release/app-release-unsigned.apk "$tools/aapt" "$tools/apksigner"
       - run: |
           cd app/build/outputs/apk/debug
           sha256sum app-debug.apk > app-debug.apk.sha256
@@ -34,4 +36,6 @@ jobs:
             app/build/outputs/apk/debug/*.apk*
             app/build/reports/lint-results-debug.*
             radio/build/test-results/testDebugUnitTest
+            app/build/test-results/testDebugUnitTest
+            app/build/outputs/apk/release/app-release-unsigned.apk
             docs/ondara-fm.cdx.json

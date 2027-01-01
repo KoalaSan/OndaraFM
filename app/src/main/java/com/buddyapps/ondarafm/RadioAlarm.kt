@@ -42,6 +42,7 @@ object RadioAlarm {
 
 class RadioAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        UpdateInterlock.startingRadio()
         val pending = goAsync()
         val app = context.applicationContext as OndaraApplication
         CoroutineScope(Dispatchers.IO).launch {
@@ -49,7 +50,8 @@ class RadioAlarmReceiver : BroadcastReceiver() {
                 RadioAlarm.cancel(context)
                 if (app.model.usb.probe() == Availability.Ready && !app.model.usb.state.value.active) {
                     runCatching { app.startForegroundService(Intent(app, RadioService::class.java).putExtra("alarm", true)) }
-                }
+                        .onFailure { UpdateInterlock.finishedStarting() }
+                } else UpdateInterlock.finishedStarting()
             } finally { pending.finish() }
         }
     }

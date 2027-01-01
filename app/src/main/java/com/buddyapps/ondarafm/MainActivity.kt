@@ -3,6 +3,8 @@ package com.buddyapps.ondarafm
 import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.pm.ActivityInfo
@@ -64,9 +66,30 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.*
 
 class MainActivity : ComponentActivity() {
+    @Volatile private var resumedForUpdate = false
+    @Volatile private var updateScreenAllowed = false
+    private val updateRequests = mutableIntStateOf(0)
+
+    internal fun safeForUpdate(): Boolean = resumedForUpdate && updateScreenAllowed &&
+        (application as OndaraApplication).canCheckUpdates()
+
+    internal fun updateScreen(allowed: Boolean) { updateScreenAllowed = allowed }
+
+    private fun readUpdateIntent(intent: Intent?) {
+        if (intent?.action == GitHubUpdates.ACTION_OPEN_UPDATES) updateRequests.intValue++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readUpdateIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) readUpdateIntent(intent)
+        else updateRequests.intValue = savedInstanceState.getInt("ondara.update.requests")
         val model = (application as OndaraApplication).model
         setContent {
             val options by model.options.collectAsState()
@@ -74,16 +97,32 @@ class MainActivity : ComponentActivity() {
                 if (options.keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            OndaraTheme(options.theme) { OndaraApp(model, options) }
+            OndaraTheme(options.theme) { OndaraApp(model, options, updateRequests.intValue) }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        resumedForUpdate = true
         (application as OndaraApplication).model.probe()
         GitHubUpdates.schedule(this)
-        GitHubUpdates.checkIfDue(this)
     }
+
+    override fun onPause() {
+        resumedForUpdate = false
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("ondara.update.requests", updateRequests.intValue)
+        super.onSaveInstanceState(outState)
+    }
+}
+
+private fun Context.ondaraActivity(): MainActivity = when (this) {
+    is MainActivity -> this
+    is ContextWrapper -> baseContext.ondaraActivity()
+    else -> error("Ondara activity unavailable")
 }
 
 private enum class Page(val title: Int, val icon: String) {
@@ -118,10 +157,10 @@ private fun OndaraTheme(theme: Int, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OndaraApp(model: RadioModel, options: Options) {
+private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
     val context = LocalContext.current
     val updatePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) GitHubUpdates.checkNow(context)
+        if (granted) GitHubUpdates.checkIfDue(context, force = true)
     }
     val radio by model.current.collectAsState()
     val online by model.online.collectAsState()
@@ -139,13 +178,38 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     var car by rememberSaveable {
         mutableStateOf(options.carOnStart || orientation == Configuration.ORIENTATION_LANDSCAPE)
     }
+    val activity = context.ondaraActivity()
+    var handledUpdateRequest by rememberSaveable { mutableIntStateOf(0) }
+    SideEffect {
+        UpdateInterlock.carModeActive = car
+        activity.updateScreen(!car && page == Page.Settings)
+    }
+    // Notification only opens Settings, and never exits car mode or interrupts an audio session.
+    LaunchedEffect(updateRequest) {
+        if (updateRequest > handledUpdateRequest) {
+            handledUpdateRequest = updateRequest
+            if (!car && model.canCheckUpdates()) page = Page.Settings
+            else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show()
+        }
+    }
+    // Re-check automatically once idle, without a modal or an APK download.
+    LaunchedEffect(car, radio.active, radio.scanning, opening, recording, online.phase) {
+        if (!car && !radio.active && !radio.scanning && !opening && !recording && online.phase == OnlinePhase.Idle) {
+            model.awaitRestore()
+            GitHubUpdates.checkIfDue(context)
+        }
+    }
     var previousOrientation by rememberSaveable { mutableIntStateOf(orientation) }
     var autoScanTriggered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(orientation) {
         // Auto-enter only when the user actually rotates into landscape. This
         // leaves the Exit button usable while the display is still landscape.
         if (orientation == Configuration.ORIENTATION_LANDSCAPE &&
-            previousOrientation != Configuration.ORIENTATION_LANDSCAPE) car = true
+            previousOrientation != Configuration.ORIENTATION_LANDSCAPE) {
+            UpdateInterlock.carModeActive = true
+            activity.updateScreen(false)
+            car = true
+        }
         previousOrientation = orientation
     }
     LaunchedEffect(car) {
@@ -190,6 +254,8 @@ private fun OndaraApp(model: RadioModel, options: Options) {
     val radioScroll = rememberScrollState()
     val showHeaderClock by remember { derivedStateOf { !showOnline && radioScroll.value > 100 } }
     val enterCarMode = {
+        UpdateInterlock.carModeActive = true
+        activity.updateScreen(false)
         (context as? ComponentActivity)?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         car = true
     }
@@ -198,7 +264,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             updatePermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            GitHubUpdates.checkNow(context)
+            GitHubUpdates.checkIfDue(context, force = true)
         }
     }
     val onlineStation = online.station ?: OnlineCatalog.find(options.onlineStation) ?: OnlineCatalog.stations.first()
@@ -307,7 +373,7 @@ private fun OndaraApp(model: RadioModel, options: Options) {
                 page == Page.Favorites -> StationScreen(favorites, true, radio, model,
                     add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
                 page == Page.Settings -> SettingsScreen(options, timer, demo, model,
-                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, requestUpdateNotifications)
+                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, requestUpdateNotifications, carMode = false)
                 page == Page.Diagnostics -> Diagnostics(model)
                 page == Page.Recordings -> RecordingsScreen(files) { file ->
                     exportPath = file.absolutePath
@@ -701,7 +767,7 @@ private fun CarPageContent(page: Page, stations: List<Station>, favorites: List<
         when (page) {
             Page.Favorites -> StationScreen(favorites, true, radio, model, add, edit)
             Page.Stations -> StationScreen(stations, false, radio, model, add, edit)
-            Page.Settings -> SettingsScreen(options, timer, demo, model, json, csv, requestUpdates)
+            Page.Settings -> SettingsScreen(options, timer, demo, model, json, csv, requestUpdates, carMode = true)
             Page.Diagnostics -> Diagnostics(model)
             Page.Recordings -> RecordingsScreen(files, export)
             Page.Radio -> Unit
@@ -1013,9 +1079,17 @@ private fun StationCard(station: Station, selected: Boolean, canMoveUp: Boolean,
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit,
-    csv: () -> Unit, requestUpdates: () -> Unit) {
+    csv: () -> Unit, requestUpdates: () -> Unit, carMode: Boolean) {
     val context = LocalContext.current
+    val activity = context.ondaraActivity()
     val usb by model.usb.state.collectAsState()
+    val current by model.current.collectAsState()
+    val online by model.online.collectAsState()
+    val recording by model.recordingActive.collectAsState()
+    val opening by model.playingJob.collectAsState()
+    val availableUpdate by GitHubUpdates.available.collectAsState()
+    val safeUpdate = !carMode && !usb.active && !usb.scanning && !current.active && !current.scanning &&
+        !recording && !opening && (online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SettingsCard {
@@ -1052,11 +1126,18 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
             Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.updates_source, GitHubUpdates.repository),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME))
+            availableUpdate?.let { Text(stringResource(R.string.update_notification_text, it)) }
+            if (!safeUpdate) Text(stringResource(R.string.update_guard), color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = requestUpdates) { Text(stringResource(R.string.enable_update_notifications)) }
-                OutlinedButton(onClick = { GitHubUpdates.checkNow(context) }) {
-                    Text(stringResource(R.string.check_updates))
+                OutlinedButton(enabled = safeUpdate, onClick = { if (activity.safeForUpdate()) requestUpdates()
+                    else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show() }) {
+                    Text(stringResource(R.string.enable_update_notifications))
                 }
+                OutlinedButton(enabled = safeUpdate, onClick = {
+                    if (activity.safeForUpdate()) GitHubUpdates.checkNow(activity, activity::safeForUpdate)
+                    else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.check_updates)) }
             }
         }
         if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)

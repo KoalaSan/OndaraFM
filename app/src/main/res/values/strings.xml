@@ -135,4 +135,24 @@
     <string name="enable_update_notifications">Activar notificaciones</string>
     <string name="update_notification_title">Nueva versión de Ondara FM</string>
     <string name="update_notification_text">Ya está disponible Ondara FM %1$s.</string>
+    <string name="update_guard">Detén la radio y la grabación, sal del modo coche y espera a que termine cualquier operación antes de actualizar.</string>
+    <string name="update_installed">Versión instalada: %1$s</string>
+    <string name="update_wait_title">Comprobación en curso</string>
+    <string name="update_wait_body">Espera unos segundos y vuelve a intentarlo.</string>
+    <string name="update_none_title">Sin actualización verificable</string>
+    <string name="update_none_body">No hay una versión estable más reciente con metadatos compatibles para este paquete. Las versiones antiguas sin update.json no se instalan.</string>
+    <string name="update_download_prompt">La versión %1$s está disponible. Descárgala sólo con la radio detenida; se verificará el archivo y la firma antes de instalar.</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_check_failed_title">No se pudo comprobar</string>
+    <string name="update_check_failed_body">Comprueba tu conexión e inténtalo con la radio detenida. La app no se ha modificado.</string>
+    <string name="update_downloading_title">Descargando actualización</string>
+    <string name="update_downloading_body">Verificando archivo, paquete, versión y firma. Se cancelará si se inicia la radio, grabación o modo coche.</string>
+    <string name="update_verified_title">Actualización verificada</string>
+    <string name="update_verified_body">El paquete, versión y firma coinciden. Android te pedirá confirmar la instalación. No inicies la radio mientras confirmas.</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_rejected_title">Actualización rechazada</string>
+    <string name="update_rejected_body">No se pudo verificar o instalar la descarga. Si cambió la firma, consulta las instrucciones de migración; nunca se desinstala automáticamente.</string>
+    <string name="update_permission_title">Permitir instalación</string>
+    <string name="update_permission_body">Android requiere autorizar a Ondara FM para instalar actualizaciones. Vuelve a Ajustes → Buscar actualización cuando la radio esté detenida.</string>
+    <string name="update_open_settings">Abrir ajustes</string>
 </resources>

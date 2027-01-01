@@ -10,14 +10,14 @@ android {
         applicationId = "com.buddyapps.ondarafm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.4.18"
+        versionCode = 28
+        versionName = "0.4.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
         debug { buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
-        release { buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
+        release { signingConfig = null; buildConfigField("String", "GITHUB_REPOSITORY", "\"KoalaSan/OndaraFM\"") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -26,6 +26,7 @@ android {
 }
 dependencies {
     implementation(project(":radio"))
+    implementation("androidx.core:core:1.17.0")
     implementation(libs.activity.compose)
     implementation(libs.material3)
     implementation(libs.coroutines)
@@ -33,6 +34,7 @@ dependencies {
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.glance)
+    testImplementation(libs.junit)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.ext)
 }

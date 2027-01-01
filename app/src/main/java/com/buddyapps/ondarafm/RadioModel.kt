@@ -15,7 +15,12 @@ import java.time.Instant
 import java.util.concurrent.atomic.AtomicReference
 
 class OndaraApplication : Application() {
-    val model by lazy { RadioModel(this, createDemoBackend()) }
+    private val lazyModel = lazy { RadioModel(this, createDemoBackend()) }
+    val model by lazyModel
+
+    // Receiver checks do not initialize the radio or open hardware.
+    fun canCheckUpdates(): Boolean = UpdateInterlock.idle() &&
+        (!lazyModel.isInitialized() || model.canCheckUpdates())
 
     override fun onCreate() {
         super.onCreate()
@@ -45,8 +50,8 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
     val recordingActive = MutableStateFlow(false)
     private val records = File(app.filesDir, "recordings").apply { mkdirs() }
     val files = MutableStateFlow(recordings())
-    private var operation: Job? = null
-    private var onlineLaunch: Job? = null
+    @Volatile private var operation: Job? = null
+    @Volatile private var onlineLaunch: Job? = null
     private var sleep: Job? = null
     val hasDemo = demoBackend != null
     private val restore = scope.launch {
@@ -91,23 +96,41 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
         }
     }
 
+    fun canCheckUpdates(): Boolean = UpdatePolicy.safeForUpdate(
+        car = UpdateInterlock.carModeActive,
+        serviceActive = UpdateInterlock.serviceActive(),
+        startPending = UpdateInterlock.startPending(),
+        antennaActive = current.value.active || usb.state.value.active || backend.state.value.active,
+        scanning = current.value.scanning || usb.state.value.scanning || backend.state.value.scanning,
+        connecting = playingJob.value,
+        recording = recordingActive.value || recording.get() != null,
+        // A paused online session may resume via audio focus/media controls. It must be stopped first.
+        onlineSession = online.value.phase != OnlinePhase.Idle && online.value.phase != OnlinePhase.Failed,
+        operationActive = restore.isActive || operation?.isActive == true || onlineLaunch?.isActive == true,
+    )
+
     suspend fun awaitRestore() = restore.join()
 
     suspend fun startupOptions(): Options = Settings.options(store.data.first())
 
     fun power(context: Context) {
         if (simulated.value) {
-            scope.launch { if (backend.state.value.active) backend.close() else backend.open() }
+            if (!backend.state.value.active) UpdateInterlock.startingRadio()
+            scope.launch {
+                try { if (backend.state.value.active) backend.close() else backend.open() }
+                finally { UpdateInterlock.finishedStarting() }
+            }
         } else if (current.value.active || playingJob.value) {
             app.stopService(Intent(app, RadioService::class.java))
         } else {
+            UpdateInterlock.startingRadio()
             scope.launch {
                 awaitRestore()
                 val status = usb.probe()
                 if (status == Availability.Ready || status == Availability.PermissionNeeded) {
                     runCatching { context.startForegroundService(Intent(context, RadioService::class.java)) }
-                        .onFailure { message.tryEmit(R.string.cannot_start) }
-                }
+                        .onFailure { UpdateInterlock.finishedStarting(); message.tryEmit(R.string.cannot_start) }
+                } else UpdateInterlock.finishedStarting()
             }
         }
     }
@@ -118,6 +141,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
             message.tryEmit(R.string.online_recording_active)
             return
         }
+        UpdateInterlock.startingRadio()
         onlineLaunch?.cancel()
         onlineLaunch = scope.launch {
             if (simulated.value) {
@@ -129,7 +153,7 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
                 .putExtra(RadioService.ONLINE_STATION, station.id)
             runCatching { context.startForegroundService(intent) }
                 .onSuccess { online.value = OnlinePlayback(station, OnlinePhase.Connecting) }
-                .onFailure { online.value = OnlinePlayback(station, OnlinePhase.Failed) }
+                .onFailure { UpdateInterlock.finishedStarting(); online.value = OnlinePlayback(station, OnlinePhase.Failed) }
         }
     }
 

@@ -1,146 +1,348 @@
 package com.buddyapps.ondarafm
 
 import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver.PendingResult
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.BroadcastReceiver
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
-import org.json.JSONObject
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
-private data class GitHubRelease(val tag: String, val url: String)
+/** Conservatively guard updates during startup, active radio/recording and car mode. */
+internal object UpdateInterlock {
+    @Volatile var carModeActive = false
+    private val radioServices = AtomicInteger(0)
+    private val startingUntil = AtomicLong(0L)
+    fun startingRadio() { startingUntil.set(SystemClock.elapsedRealtime() + 30_000L) }
+    fun serviceStarted() { radioServices.incrementAndGet(); startingUntil.set(0L) }
+    fun finishedStarting() { startingUntil.set(0L) }
+    fun serviceStopped() { radioServices.updateAndGet { (it - 1).coerceAtLeast(0) } }
+    fun serviceActive() = radioServices.get() > 0
+    fun startPending() = SystemClock.elapsedRealtime() < startingUntil.get()
+    fun idle() = !carModeActive && !serviceActive() && !startPending()
+}
 
+/** GitHub-only, user-confirmed updater. Background checks never download or launch installers. */
 internal object GitHubUpdates {
     const val ACTION_CHECK = "com.buddyapps.ondarafm.CHECK_GITHUB_UPDATE"
+    const val ACTION_OPEN_UPDATES = "com.buddyapps.ondarafm.OPEN_GITHUB_UPDATE"
     private const val CHANNEL_ID = "github_updates"
     private const val NOTIFICATION_ID = 14014
     private const val PREFS = "github_updates"
-    private const val LAST_CHECK = "last_check"
-    private const val NOTIFIED_TAG = "notified_tag"
+    private const val LAST_CHECK = "last_verified_metadata_check"
+    private const val NOTIFIED_TAG = "notified_version_code"
     private const val CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
     private const val REPEAT_INTERVAL_MS = 24 * 60 * 60 * 1000L
-    private val checking = AtomicBoolean(false)
-
-    val repository: String get() = BuildConfig.GITHUB_REPOSITORY
-    val releasesUrl: String get() = "https://github.com/$repository/releases"
+    private val busy = AtomicBoolean(false)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _available = MutableStateFlow<String?>(null)
+    val available = _available.asStateFlow()
+    val repository: String get() = UpdatePolicy.REPOSITORY
 
     fun schedule(context: Context) {
         val alarm = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(context, GitHubUpdateReceiver::class.java).setAction(ACTION_CHECK)
-        val pending = PendingIntent.getBroadcast(
-            context, 14014, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        alarm.setInexactRepeating(
-            AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + REPEAT_INTERVAL_MS,
-            REPEAT_INTERVAL_MS,
-            pending,
-        )
+        val pending = PendingIntent.getBroadcast(context, NOTIFICATION_ID, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        alarm.setInexactRepeating(AlarmManager.ELAPSED_REALTIME,
+            SystemClock.elapsedRealtime() + REPEAT_INTERVAL_MS, REPEAT_INTERVAL_MS, pending)
     }
 
-    fun checkIfDue(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - prefs.getLong(LAST_CHECK, 0L) >= CHECK_INTERVAL_MS) {
-            checkNow(context)
+    fun checkIfDue(context: Context, force: Boolean = false) {
+        val app = context.applicationContext as OndaraApplication
+        if (!app.canCheckUpdates()) return
+        scope.launch { checkAndNotify(app, force) }
+    }
+
+    internal fun checkAndNotify(app: OndaraApplication, force: Boolean = false) {
+        if (!app.canCheckUpdates() || !busy.compareAndSet(false, true)) return
+        try {
+            val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val last = prefs.getLong(LAST_CHECK, 0L)
+            if (!force && now >= last && now - last < CHECK_INTERVAL_MS) return
+            val deadline = SystemClock.elapsedRealtime() + 8_000L
+            val update = resolve(app, { app.canCheckUpdates() && SystemClock.elapsedRealtime() < deadline }, deadline)
+            if (!app.canCheckUpdates()) return
+            _available.value = update?.name
+            prefs.edit().putLong(LAST_CHECK, now).apply()
+            if (update != null && prefs.getLong(NOTIFIED_TAG, -1) != update.code && notifyUpdate(app, update)) {
+                prefs.edit().putLong(NOTIFIED_TAG, update.code).apply()
+            }
+        } catch (_: Exception) {
+            // Offline/legacy release/malformed metadata never disrupts radio use.
+        } finally { busy.set(false) }
+    }
+
+    fun checkNow(activity: MainActivity, safe: () -> Boolean) {
+        if (!safe()) return
+        if (!busy.compareAndSet(false, true)) {
+            message(activity, safe, R.string.update_wait_title, R.string.update_wait_body)
+            return
+        }
+        scope.launch {
+            val result = try { Result.success(resolve(activity.applicationContext, safe)) }
+            catch (e: Exception) { Result.failure(e) }
+            finally { busy.set(false) }
+            if (!safe()) return@launch
+            result.fold(onSuccess = { update ->
+                _available.value = update?.name
+                activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong(LAST_CHECK, System.currentTimeMillis()).apply()
+                if (update == null) {
+                    ui(activity, safe) { message(activity, safe, R.string.update_none_title, R.string.update_none_body) }
+                } else {
+                    ui(activity, safe) {
+                        guardedDialog(activity, safe, AlertDialog.Builder(activity)
+                            .setTitle(R.string.update_notification_title)
+                            .setMessage(activity.getString(R.string.update_download_prompt, update.name))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.update_download) { _, _ -> if (safe()) download(activity, update, safe) })
+                    }
+                }
+            }, onFailure = {
+                ui(activity, safe) { message(activity, safe, R.string.update_check_failed_title, R.string.update_check_failed_body) }
+            })
         }
     }
 
-    fun checkNow(context: Context) {
-        val app = context.applicationContext
-        if (!checking.compareAndSet(false, true)) return
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                checkAndNotify(app)
-            } finally {
-                checking.set(false)
+    private fun open(url: URL, safe: () -> Boolean, deadline: Long? = null): HttpURLConnection {
+        var next = url
+        repeat(6) {
+            require(safe() && UpdatePolicy.allowedUrl(next))
+            val c = next.openConnection() as HttpURLConnection
+            c.instanceFollowRedirects = false
+            val timeout = deadline?.let { (it - SystemClock.elapsedRealtime()).coerceIn(1L, 3_000L).toInt() } ?: 7_000
+            c.connectTimeout = timeout
+            c.readTimeout = timeout
+            c.setRequestProperty("User-Agent", "OndaraFM/${BuildConfig.VERSION_NAME}")
+            val status = c.responseCode
+            if (status in setOf(301, 302, 303, 307, 308)) {
+                val location = c.getHeaderField("Location") ?: error("Missing redirect")
+                c.disconnect()
+                next = URL(next, location)
+            } else return c
+        }
+        error("Too many redirects")
+    }
+
+    private fun readBytes(url: String, max: Long, safe: () -> Boolean, missingAllowed: Boolean = false, deadline: Long? = null): ByteArray? {
+        val c = open(URL(url), safe, deadline)
+        try {
+            if (missingAllowed && c.responseCode == 404) return null
+            require(c.responseCode == 200)
+            return c.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var n: Int
+                while (input.read(buffer).also { n = it } != -1) {
+                    require(safe() && out.size().toLong() + n <= max)
+                    out.write(buffer, 0, n)
+                }
+                out.toByteArray()
+            }
+        } finally { c.disconnect() }
+    }
+
+    private fun parseRelease(json: JSONObject): UpdatePolicy.Release {
+        val assets = json.getJSONArray("assets")
+        return UpdatePolicy.Release(json.getString("tag_name"), json.optBoolean("draft"), json.optBoolean("prerelease"),
+            (0 until assets.length()).map { i ->
+                val a = assets.getJSONObject(i)
+                UpdatePolicy.Asset(a.getString("name"), a.optString("state"), a.getString("browser_download_url"),
+                    a.getLong("size"), if (a.has("digest") && !a.isNull("digest")) a.getString("digest") else null)
+            })
+    }
+
+    private fun resolve(context: Context, safe: () -> Boolean, deadline: Long? = null): UpdatePolicy.Update? {
+        val bytes = readBytes("https://api.github.com/repos/${UpdatePolicy.REPOSITORY}/releases/latest", 1024 * 1024L, safe, true, deadline) ?: return null
+        val release = parseRelease(JSONObject(String(bytes, Charsets.UTF_8)))
+        val manifest = UpdatePolicy.manifest(release) ?: return null
+        val metadataBytes = readBytes(manifest.url, UpdatePolicy.MANIFEST_LIMIT, safe, deadline = deadline) ?: return null
+        require(metadataBytes.size.toLong() == manifest.size && UpdatePolicy.matchesDigest(hex(MessageDigest.getInstance("SHA-256").digest(metadataBytes)), manifest.digest))
+        val metadataJson = JSONObject(String(metadataBytes, Charsets.UTF_8))
+        val code = metadataJson.get("versionCode")
+        require(code is Int || code is Long)
+        val metadata = UpdatePolicy.Metadata(metadataJson.getString("packageName"), (code as Number).toLong(),
+            metadataJson.getString("versionName"), metadataJson.getString("apkName"), metadataJson.getString("sha256"))
+        return UpdatePolicy.resolve(release, metadata, context.packageName, installed(context).longVersionCode)
+    }
+
+    private fun download(activity: MainActivity, update: UpdatePolicy.Update, safe: () -> Boolean) {
+        if (!safe() || !busy.compareAndSet(false, true)) return
+        val cancelled = AtomicBoolean(false)
+        val active = { safe() && !cancelled.get() }
+        val progress = guardedDialog(activity, active, AlertDialog.Builder(activity)
+            .setTitle(R.string.update_downloading_title).setMessage(R.string.update_downloading_body)
+            .setNegativeButton(android.R.string.cancel) { _, _ -> cancelled.set(true) }
+            .setOnCancelListener { cancelled.set(true) }, onUnsafe = { cancelled.set(true) }) ?: run { busy.set(false); return }
+        scope.launch {
+            val directory = File(activity.cacheDir, "suite-updates").apply { mkdirs() }
+            val apk = File(directory, "ondara-update-${update.code}.apk")
+            val pending = File(directory, "ondara-update-${update.code}.part")
+            val result = try {
+                directory.listFiles()?.filter { it.name != apk.name && it.name != pending.name }?.forEach { it.delete() }
+                require(active())
+                if (!apk.isFile || apk.length() != update.size || sha(apk) != update.sha) {
+                    apk.delete(); pending.delete()
+                    val c = open(URL(update.url), active)
+                    try {
+                        require(c.responseCode == 200)
+                        c.inputStream.use { input -> pending.outputStream().use { out ->
+                            val buffer = ByteArray(64 * 1024)
+                            var total = 0L
+                            var n: Int
+                            while (input.read(buffer).also { n = it } != -1) {
+                                total += n
+                                require(active() && total <= update.size && total <= UpdatePolicy.APK_LIMIT)
+                                out.write(buffer, 0, n)
+                            }
+                            require(total == update.size)
+                        } }
+                    } finally { c.disconnect() }
+                    require(active() && sha(pending) == update.sha && pending.renameTo(apk))
+                }
+                require(active())
+                verify(activity, apk, update)
+                true
+            } catch (_: Exception) {
+                pending.delete(); apk.delete()
+                false
+            } finally { busy.set(false) }
+            activity.runOnUiThread {
+                progress.dismiss()
+                if (!active()) return@runOnUiThread
+                if (result) guardedDialog(activity, safe, AlertDialog.Builder(activity)
+                    .setTitle(R.string.update_verified_title).setMessage(R.string.update_verified_body)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.update_install) { _, _ -> if (safe()) install(activity, apk, update, safe) })
+                else message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body)
             }
         }
     }
 
-    internal suspend fun checkAndNotify(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val release = runCatching { latestRelease() }.getOrNull()
-        prefs.edit().putLong(LAST_CHECK, System.currentTimeMillis()).apply()
-        if (release == null || !isNewer(release.tag, BuildConfig.VERSION_NAME)) return
-        if (prefs.getString(NOTIFIED_TAG, null) == release.tag) return
-        if (notifyUpdate(context, release)) prefs.edit().putString(NOTIFIED_TAG, release.tag).apply()
+    @Suppress("DEPRECATION") private fun installed(context: Context): PackageInfo =
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+    private fun signers(info: PackageInfo): Set<String> = info.signingInfo?.apkContentsSigners
+        ?.map { hex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }?.toSet().orEmpty()
+    @Suppress("DEPRECATION") private fun verify(context: Context, apk: File, update: UpdatePolicy.Update) {
+        require(apk.isFile && apk.length() == update.size && sha(apk) == update.sha)
+        val current = installed(context)
+        val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES) ?: error("Invalid APK")
+        require(archive.packageName == UpdatePolicy.PACKAGE && archive.packageName == context.packageName &&
+            archive.longVersionCode == update.code && archive.longVersionCode > current.longVersionCode && archive.versionName == update.name)
+        val info = archive.applicationInfo ?: error("No application manifest")
+        require(info.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0)
+        val currentSigners = signers(current)
+        require(currentSigners.isNotEmpty() && signers(archive) == currentSigners)
     }
-
-    private fun latestRelease(): GitHubRelease {
-        val connection = (URL("https://api.github.com/repos/$repository/releases/latest").openConnection()
-            as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 7_000
-            readTimeout = 7_000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "OndaraFM/${BuildConfig.VERSION_NAME}")
+    private fun sha(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var n: Int
+            while (input.read(buffer).also { n = it } != -1) md.update(buffer, 0, n)
         }
-        return try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) error("GitHub HTTP ${connection.responseCode}")
-            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            GitHubRelease(
-                tag = json.optString("tag_name").ifBlank { json.optString("name") },
-                url = json.optString("html_url").ifBlank { releasesUrl },
-            )
-        } finally {
-            connection.disconnect()
+        return hex(md.digest())
+    }
+    private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun install(activity: MainActivity, apk: File, update: UpdatePolicy.Update, safe: () -> Boolean) {
+        if (!safe()) return
+        if (!activity.packageManager.canRequestPackageInstalls()) {
+            guardedDialog(activity, safe, AlertDialog.Builder(activity).setTitle(R.string.update_permission_title)
+                .setMessage(R.string.update_permission_body).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.update_open_settings) { _, _ ->
+                    if (safe()) runCatching { activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))) }
+                })
+            return
+        }
+        // Re-hash and check signer again off main immediately before invoking Android's installer.
+        if (!busy.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                require(safe())
+                verify(activity, apk, update)
+                ui(activity, safe) {
+                    try {
+                        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.suiteupdates", apk)
+                        activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    } catch (_: Exception) { message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body) }
+                }
+            } catch (_: Exception) {
+                ui(activity, safe) { message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body) }
+            } finally { busy.set(false) }
         }
     }
 
-    private fun isNewer(remote: String, current: String): Boolean {
-        val r = versionParts(remote) ?: return false
-        val c = versionParts(current) ?: return false
-        for (index in 0..2) {
-            if (r[index] != c[index]) return r[index] > c[index]
+    /** Dismiss any update dialog immediately when the user leaves safe idle settings. */
+    private fun guardedDialog(a: Activity, safe: () -> Boolean, builder: AlertDialog.Builder, onUnsafe: () -> Unit = {}): AlertDialog? {
+        if (!safe() || a.isFinishing || a.isDestroyed) return null
+        val dialog = builder.create()
+        val handler = Handler(Looper.getMainLooper())
+        val watch = object : Runnable {
+            override fun run() {
+                if (!dialog.isShowing) return
+                if (!safe() || a.isFinishing || a.isDestroyed) { onUnsafe(); dialog.dismiss() }
+                else handler.postDelayed(this, 250)
+            }
         }
-        return false
+        dialog.setOnDismissListener { handler.removeCallbacks(watch) }
+        dialog.show()
+        handler.post(watch)
+        return dialog
+    }
+    private fun ui(a: Activity, safe: () -> Boolean, action: () -> Unit) = a.runOnUiThread {
+        if (safe() && !a.isFinishing && !a.isDestroyed) action()
+    }
+    private fun message(a: Activity, safe: () -> Boolean, title: Int, body: Int) {
+        guardedDialog(a, safe, AlertDialog.Builder(a).setTitle(title).setMessage(body).setPositiveButton(android.R.string.ok, null))
     }
 
-    private fun versionParts(value: String): List<Int>? {
-        val match = Regex("(?:^|[^0-9])(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?").find(value) ?: return null
-        return listOf(1, 2, 3).map { match.groupValues[it].toIntOrNull() ?: 0 }
-    }
-
-    private fun notifyUpdate(context: Context, release: GitHubRelease): Boolean {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+    private fun notifyUpdate(context: Context, update: UpdatePolicy.Update): Boolean {
+        if ((context.applicationContext as OndaraApplication).canCheckUpdates().not()) return false
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(
-                CHANNEL_ID, context.getString(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = context.getString(R.string.updates_source, repository) })
-        }
-        val open = PendingIntent.getActivity(
-            context, NOTIFICATION_ID,
-            Intent(Intent.ACTION_VIEW, Uri.parse(release.url)),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_radio)
-            .setContentTitle(context.getString(R.string.update_notification_title))
-            .setContentText(context.getString(R.string.update_notification_text, release.tag))
-            .setStyle(Notification.BigTextStyle().bigText(context.getString(R.string.update_notification_text, release.tag)))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.updates), NotificationManager.IMPORTANCE_LOW)
+            .apply { description = context.getString(R.string.updates_source, repository) })
+        val open = PendingIntent.getActivity(context, NOTIFICATION_ID,
+            Intent(context, MainActivity::class.java).setAction(ACTION_OPEN_UPDATES)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        manager.notify(NOTIFICATION_ID, Notification.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_radio).setContentTitle(context.getString(R.string.update_notification_title))
+            .setContentText(context.getString(R.string.update_notification_text, update.name))
+            .setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(true).build())
         return true
     }
 }
@@ -148,13 +350,12 @@ internal object GitHubUpdates {
 class GitHubUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         GitHubUpdates.schedule(context)
-        val pending: PendingResult = goAsync()
+        // No service starts, installer or dialogue from a receiver.
+        val app = context.applicationContext as OndaraApplication
+        if (!app.canCheckUpdates()) return
+        val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try {
-                GitHubUpdates.checkAndNotify(context.applicationContext)
-            } finally {
-                pending.finish()
-            }
+            try { GitHubUpdates.checkAndNotify(app) } finally { pending.finish() }
         }
     }
 }

@@ -77,6 +77,7 @@ class RadioService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        UpdateInterlock.serviceStarted()
         val noisy = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unplugAudio, noisy, Context.RECEIVER_NOT_EXPORTED)
         else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(unplugAudio, noisy)
@@ -95,6 +96,7 @@ class RadioService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        UpdateInterlock.finishedStarting()
         when (intent?.action) {
             STOP -> { stopSelf(); return START_NOT_STICKY }
             STOP_ONLINE -> { if (source != Source.Antenna) stopSelf(); return START_NOT_STICKY }
@@ -295,7 +297,9 @@ class RadioService : Service() {
         unregisterReceiver(unplugAudio)
         session.release()
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE)
-        CoroutineScope(Dispatchers.IO).launch { model.usb.close() }
+        CoroutineScope(Dispatchers.IO).launch {
+            try { model.usb.close() } finally { UpdateInterlock.serviceStopped() }
+        }
         super.onDestroy()
     }
 

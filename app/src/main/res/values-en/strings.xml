@@ -135,4 +135,24 @@
     <string name="enable_update_notifications">Enable notifications</string>
     <string name="update_notification_title">New Ondara FM version</string>
     <string name="update_notification_text">Ondara FM %1$s is available.</string>
+    <string name="update_guard">Stop radio and recording, exit car mode and wait for any operation to finish before updating.</string>
+    <string name="update_installed">Installed version: %1$s</string>
+    <string name="update_wait_title">Check in progress</string>
+    <string name="update_wait_body">Wait a few seconds and try again.</string>
+    <string name="update_none_title">No verifiable update</string>
+    <string name="update_none_body">There is no newer stable release with compatible metadata for this package. Old releases without update.json cannot be installed.</string>
+    <string name="update_download_prompt">Version %1$s is available. Download only with radio stopped; the file and signature will be verified before installation.</string>
+    <string name="update_download">Download</string>
+    <string name="update_check_failed_title">Update check failed</string>
+    <string name="update_check_failed_body">Check your connection and try again with radio stopped. The app has not changed.</string>
+    <string name="update_downloading_title">Downloading update</string>
+    <string name="update_downloading_body">Verifying file, package, version and signer. It will cancel if radio, recording or car mode starts.</string>
+    <string name="update_verified_title">Update verified</string>
+    <string name="update_verified_body">Package, version and signer match. Android will request installation confirmation. Do not start radio while confirming.</string>
+    <string name="update_install">Install</string>
+    <string name="update_rejected_title">Update rejected</string>
+    <string name="update_rejected_body">The download could not be verified or installed. If the signer changed, consult the migration instructions; it is never automatically uninstalled.</string>
+    <string name="update_permission_title">Allow installation</string>
+    <string name="update_permission_body">Android needs permission for Ondara FM to install updates. Return to Settings → Check for update with radio stopped.</string>
+    <string name="update_open_settings">Open settings</string>
 </resources>

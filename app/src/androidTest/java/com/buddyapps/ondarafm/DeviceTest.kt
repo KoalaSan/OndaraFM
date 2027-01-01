@@ -55,6 +55,24 @@ class DeviceTest {
         assertTrue((context.applicationContext as OndaraApplication).model.usb.capabilities.tuner)
     }
 
+    @Test fun updaterProviderIsPrivateAndPermissionScoped() {
+        val authority = "${context.packageName}.suiteupdates"
+        @Suppress("DEPRECATION") val provider = context.packageManager.resolveContentProvider(authority, PackageManager.GET_META_DATA)
+        assertNotNull(provider)
+        assertFalse(provider!!.exported)
+        assertTrue(provider.grantUriPermissions)
+        val apk = File(context.cacheDir, "suite-updates/test.apk")
+        apk.parentFile?.mkdirs()
+        apk.writeText("test")
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, authority, apk)
+            assertEquals("content", uri.scheme)
+            assertThrows(IllegalArgumentException::class.java) {
+                androidx.core.content.FileProvider.getUriForFile(context, authority, File(context.filesDir, "private.wav"))
+            }
+        } finally { apk.delete() }
+    }
+
     @Test fun activityLaunchesWithoutReceiver() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val activity = instrumentation.startActivitySync(Intent(context, MainActivity::class.java)
