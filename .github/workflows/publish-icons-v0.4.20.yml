@@ -1,0 +1,28 @@
+name: Publish verified OndaraFM v0.4.20
+on:
+  push:
+    branches: ['release/icons-v0.4.20']
+    paths: ['.github/workflows/publish-icons-v0.4.20.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch signed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: KoalaSan/OndaraFM
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/KoalaSan/OndaraFM/commits/HEAD --jq .sha)" = "1ae65a71ad4d947b17c4bbab3c17d20b7221c5f0"
+          test "$(gh release view --json tagName --jq .tagName)" = "v0.4.19"
+          gh run download 53148525388 --name "signed-release-candidate" --dir candidate
+          cp "$(find candidate -name 'OndaraFM-0.4.20.apk')" .
+          cp "$(find candidate -name update.json)" .
+          echo '8e4ae464c473ccc25af6ea7d31b16d08ec28780866ab77b9305f2b22ca6d5e6d  OndaraFM-0.4.20.apk' > SHA256SUMS.txt
+          echo '844a1f5dceefd1c181729c58b761b04c53edf6409cf59641c9f918bc32141b4e  update.json' >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.4.20 OndaraFM-0.4.20.apk update.json SHA256SUMS.txt --target 1ae65a71ad4d947b17c4bbab3c17d20b7221c5f0 --title 'OndaraFM 0.4.20' --notes 'Nuevo icono adaptativo de estilo gótico y variante monocromática para Android 13 y posteriores. Se conserva la firma anterior.'
+          gh release view v0.4.20 --json assets --jq '.assets[].digest' | grep -Fx 'sha256:8e4ae464c473ccc25af6ea7d31b16d08ec28780866ab77b9305f2b22ca6d5e6d'
