@@ -252,6 +252,44 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
     var exportPath by rememberSaveable { mutableStateOf<String?>(null) }
     val snack = remember { SnackbarHostState() }
     val radioScroll = rememberScrollState()
+    var recoveredCrash by remember { mutableStateOf(CrashReports.read(context)) }
+    var reviewedCrash by remember { mutableLongStateOf(CrashReports.reviewed(context)) }
+    var deferredCrash by rememberSaveable { mutableLongStateOf(0L) }
+    var reportReviewOpen by rememberSaveable { mutableStateOf(false) }
+    var reportReady by remember { mutableStateOf(false) }
+    LaunchedEffect(model) {
+        model.awaitRestore()
+        reportReady = true
+    }
+    val reportAllowed = reportReady && !car && !radio.active && !radio.scanning && !recording &&
+        !opening && (online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed) &&
+        model.canCheckUpdates()
+    LaunchedEffect(reportAllowed) { if (!reportAllowed) reportReviewOpen = false }
+    fun openCrashReview() {
+        if (reportAllowed && model.canCheckUpdates()) reportReviewOpen = true
+    }
+    fun discardCrash() {
+        recoveredCrash?.let { CrashReports.discard(context, it.event) }
+        recoveredCrash = null
+        reportReviewOpen = false
+    }
+    fun launchCrashReport(toGitHub: Boolean) {
+        if (!reportAllowed || !model.canCheckUpdates()) return
+        val snapshot = recoveredCrash
+        val body = CrashReports.text(context, snapshot)
+        val launched = runCatching {
+            val intent = if (toGitHub) CrashReports.githubDraft(snapshot, body)
+                else Intent.createChooser(CrashReports.share(body), context.getString(R.string.crash_share))
+            activity.startActivity(intent)
+        }.isSuccess
+        if (launched) {
+            snapshot?.let {
+                CrashReports.markReviewed(context, it.event)
+                reviewedCrash = it.event
+            }
+            reportReviewOpen = false
+        } else Toast.makeText(context, R.string.crash_open_failed, Toast.LENGTH_SHORT).show()
+    }
     val showHeaderClock by remember { derivedStateOf { !showOnline && radioScroll.value > 100 } }
     val enterCarMode = {
         UpdateInterlock.carModeActive = true
@@ -340,6 +378,9 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         snackbarHost = { SnackbarHost(snack) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (CrashReportPolicy.shouldPrompt(recoveredCrash, reviewedCrash, deferredCrash, reportAllowed)) {
+                CrashRecoveryBanner(::openCrashReview, { deferredCrash = recoveredCrash?.event ?: 0L }, ::discardCrash)
+            }
             if (demo && !showOnline) {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
                     Text("${stringResource(R.string.demo)} · ${stringResource(R.string.demo_notice)}",
@@ -373,7 +414,8 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
                 page == Page.Favorites -> StationScreen(favorites, true, radio, model,
                     add = { newFavoriteList = it; addFavorite = true }, edit = { stationEdit = it })
                 page == Page.Settings -> SettingsScreen(options, timer, demo, model,
-                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, requestUpdateNotifications, carMode = false)
+                    { json.launch("ondara-emisoras.json") }, { csv.launch("ondara-emisoras.csv") }, requestUpdateNotifications, carMode = false,
+                    onReport = ::openCrashReview)
                 page == Page.Diagnostics -> Diagnostics(model)
                 page == Page.Recordings -> RecordingsScreen(files) { file ->
                     exportPath = file.absolutePath
@@ -381,6 +423,13 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
                 }
             }
         }
+    }
+    if (reportReviewOpen && reportAllowed) {
+        CrashReviewDialog(CrashReports.text(context, recoveredCrash), recoveredCrash != null,
+            close = {
+                deferredCrash = recoveredCrash?.event ?: 0L
+                reportReviewOpen = false
+            }, github = { launchCrashReport(true) }, share = { launchCrashReport(false) }, discard = ::discardCrash)
     }
     if (confirmCar) AlertDialog(
         onDismissRequest = { confirmCar = false },
@@ -1079,7 +1128,7 @@ private fun StationCard(station: Station, selected: Boolean, canMoveUp: Boolean,
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: RadioModel, json: () -> Unit,
-    csv: () -> Unit, requestUpdates: () -> Unit, carMode: Boolean) {
+    csv: () -> Unit, requestUpdates: () -> Unit, carMode: Boolean, onReport: (() -> Unit)? = null) {
     val context = LocalContext.current
     val activity = context.ondaraActivity()
     val usb by model.usb.state.collectAsState()
@@ -1139,6 +1188,11 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
                     else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show()
                 }) { Text(stringResource(R.string.check_updates)) }
             }
+        }
+        if (!carMode && onReport != null) SettingsCard {
+            Text(stringResource(R.string.crash_report_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.crash_settings_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(enabled = safeUpdate, onClick = onReport) { Text(stringResource(R.string.crash_review)) }
         }
         if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)
     }

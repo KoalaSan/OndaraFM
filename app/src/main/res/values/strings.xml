@@ -155,4 +155,15 @@
     <string name="update_permission_title">Permitir instalación</string>
     <string name="update_permission_body">Android requiere autorizar a Ondara FM para instalar actualizaciones. Vuelve a Ajustes → Buscar actualización cuando la radio esté detenida.</string>
     <string name="update_open_settings">Abrir ajustes</string>
+    <string name="crash_recovery_title">La app se cerró inesperadamente</string>
+    <string name="crash_recovery_body">Hay un diagnóstico técnico local. Puedes revisarlo cuando estés en un lugar seguro.</string>
+    <string name="crash_review">Revisar informe</string>
+    <string name="crash_later">Más tarde</string>
+    <string name="crash_discard">Descartar diagnóstico</string>
+    <string name="crash_report_title">Reportar un problema</string>
+    <string name="crash_report_privacy">El informe incluye solo datos técnicos filtrados. No se envía nada automáticamente. Puedes compartir el texto o abrir un borrador editable en GitHub. Si publicas allí, el informe podrá ser público: no añadas datos privados.</string>
+    <string name="crash_share">Compartir texto</string>
+    <string name="crash_github">Abrir borrador en GitHub</string>
+    <string name="crash_open_failed">No se pudo abrir la opción elegida. El diagnóstico sigue guardado.</string>
+    <string name="crash_settings_body">Revisa los datos técnicos antes de enviar el informe. Los cierres se guardan en privado durante un máximo de siete días.</string>
 </resources>
