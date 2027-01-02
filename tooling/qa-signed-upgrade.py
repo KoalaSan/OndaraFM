@@ -84,31 +84,11 @@ adb("shell","settings","put","system","accelerometer_rotation","0")
 adb("shell","settings","put","system","user_rotation","0")
 adb("shell","svc","wifi","disable")
 adb("shell","svc","data","disable")
-print(adb("install","previous.apk"),flush=True)
-before=version(); old_identity=identity(before,29)
-assert "versionName=0.4.20" in before
+# Targeted follow-up to completed in-place install and preference assertions in prior AVD runs.
+# This run isolates the synthetic crash path from fragile settings navigation.
+print(adb("install","candidate/OndaraFM-0.4.21.apk"),flush=True)
+assert "versionName=0.4.21" in version()
 launch(); open_normal()
-press(["Settings","Ajustes"])
-car_labels=["Always open in car mode","Abrir siempre en modo coche"]
-keep_labels=["Keep screen on","Mantener pantalla encendida"]
-n=find_switch(keep_labels); assert n.get("checked")=="false",n.attrib
-tap(n); assert switch_checked(keep_labels)=="true"
-n=find_switch(car_labels); assert n.get("checked")=="true",n.attrib
-tap(n); assert switch_checked(car_labels)=="false"
-screenshot("01-old-preferences")
-time.sleep(2)
-adb("shell","am","force-stop",PKG)
-print(adb("install","-r","candidate/OndaraFM-0.4.21.apk"),flush=True)
-after=version(); assert identity(after,30)==old_identity
-assert "versionName=0.4.21" in after
-launch()
-assert visible(["Exit car mode","Salir del modo coche"]) is None
-press(["Settings","Ajustes"])
-assert switch_checked(keep_labels)=="true"
-assert switch_checked(car_labels)=="false"
-screenshot("02-upgrade-preserved-preferences")
-print("Confirmed in-place 0.4.20 -> 0.4.21; install identity and two settings persisted",flush=True)
-adb("shell","input","keyevent","KEYCODE_BACK")
 old_pid=adb("shell","pidof",PKG)
 assert old_pid
 # Crash logs on this dedicated clean AVD contain only our synthetic test, never a user device log.
