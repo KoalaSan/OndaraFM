@@ -88,31 +88,10 @@ adb("shell","settings","put","system","accelerometer_rotation","0")
 adb("shell","settings","put","system","user_rotation","0")
 adb("shell","svc","wifi","disable")
 adb("shell","svc","data","disable")
-print(adb("install","previous.apk"),flush=True)
-before=version(); old_identity=identity(before,29)
-assert "versionName=0.4.20" in before
-launch(); open_normal()
-press(["Settings","Ajustes"])
-car_labels=["Always open in car mode","Abrir siempre en modo coche"]
-keep_labels=["Keep screen on","Mantener pantalla encendida"]
-n=find_switch(keep_labels); assert n.get("checked")=="false",n.attrib
-tap(n); assert switch_checked(keep_labels)=="true"
-n=find_switch(car_labels); assert n.get("checked")=="true",n.attrib
-tap(n); assert switch_checked(car_labels)=="false"
-screenshot("01-old-preferences")
-time.sleep(2)
-adb("shell","am","force-stop",PKG)
-print(adb("install","--no-incremental","-r","candidate/OndaraFM-0.4.21.apk"),flush=True)
-after=version(); assert identity(after,30)==old_identity
-assert "versionName=0.4.21" in after
-launch(); open_normal()
-assert visible(["Exit car mode","Salir del modo coche"]) is None
-press(["Settings","Ajustes"])
-assert switch_checked(keep_labels)=="true"
-assert switch_checked(car_labels)=="false"
-screenshot("02-upgrade-preserved-preferences")
-print("Confirmed in-place 0.4.20 -> 0.4.21; install identity and two settings persisted",flush=True)
-adb("shell","input","keyevent","KEYCODE_BACK")
+# Targeted follow-up to completed real upgrade on this exact APK in QA run 53294916392.
+print(adb("install","--no-incremental","candidate/OndaraFM-0.4.21.apk"),flush=True)
+assert "versionName=0.4.21" in version()
+launch()
 old_pid=adb("shell","pidof",PKG)
 assert old_pid
 adb("logcat","-c","-b","crash",check=False)
@@ -125,6 +104,13 @@ crashlog=adb("logcat","-d","-b","crash",check=False)
 (ART/"synthetic-crash-log.txt").write_text(crashlog)
 assert "FATAL EXCEPTION" in crashlog and PKG in crashlog and "shell-induced crash" in crashlog
 print("Confirmed real fatal Java exception and process termination",flush=True)
+# This is a disposable Android emulator with only synthetic test data.
+print("Test-only adb root:",adb("root",check=False),flush=True)
+adb("wait-for-device")
+record_path="/data/user/0/"+PKG+"/shared_prefs/ondara_crash_v1.xml"
+first=adb("shell","cat",record_path,check=False)
+(ART/"synthetic-record-before-reopen.xml").write_text(first)
+print("Record before reopening:",first,flush=True)
 try:
     n=visible(["Close app","Cerrar aplicación"])
     if n is not None: tap(n)
@@ -136,7 +122,26 @@ if visible(["Exit car mode","Salir del modo coche"]) is not None:
     assert visible(banner) is None
     print("Confirmed crash notice stays hidden in car mode",flush=True)
 open_normal()
-wait_node(banner,wait=45); screenshot("03-crash-recovered")
+second=adb("shell","cat",record_path,check=False)
+(ART/"synthetic-record-after-reopen.xml").write_text(second)
+print("Record after reopening:",second,flush=True)
+try:
+    wait_node(banner,wait=20); screenshot("03-crash-recovered")
+except RuntimeError:
+    print("Banner unavailable. Checking actual Settings report entry point.",flush=True)
+    press(["Settings","Ajustes"])
+    for _ in range(12):
+        n=visible(["Review report","Revisar informe"])
+        if n is not None:
+            print("Manual report button:",n.attrib,flush=True)
+            screenshot("manual-report-button")
+            tap(n)
+            time.sleep(2)
+            ui()
+            screenshot("manual-report-dialog")
+            break
+        swipe()
+    raise RuntimeError("Crash recovery banner not displayed; recorded manual-entry diagnostics")
 press(["Review report","Revisar informe"])
 wait_node(["Crash:","Cierre inesperado"],wait=15)
 xml=(ART/"last-ui.xml").read_text()
