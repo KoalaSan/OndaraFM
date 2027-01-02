@@ -23,13 +23,11 @@ En Buddy se usaron Clang ARM64 de Alpine y el sysroot y la biblioteca de funcion
 
 Consulta [los resultados de pruebas](docs/PRUEBAS.md), [las fuentes online](docs/RADIO-EN-LINEA.md), [el inventario CycloneDX](docs/ondara-fm.cdx.json), [la compatibilidad](docs/COMPATIBILIDAD.md), [los avisos de licencia](docs/AVISOS.md) y [el registro de cambios](CHANGELOG.md).
 
-## Actualizaciones
-
-Las releases se publican en [KoalaSan/OndaraFM](https://github.com/KoalaSan/OndaraFM/releases). Ondara FM comprueba periódicamente la release más reciente y puede avisar mediante una notificación; el aviso abre la página oficial para que el usuario revise y descargue el APK manualmente. Para publicar una versión, crea una etiqueta `vX.Y.Z`; GitHub Actions compila el APK, genera su SHA-256 y crea la release.
-
 ## Actualizaciones desde GitHub
 
-La rama de mejora propone un actualizador integrado y verificable. Consulta [ACTUALIZACIONES.md](docs/ACTUALIZACIONES.md) para el flujo de firma estable, protección de la radio y migración desde APK debug anteriores.
+Las releases oficiales se distribuyen en [KoalaSan/OndaraFM](https://github.com/KoalaSan/OndaraFM/releases). La app comprueba la release estable al abrir en modo normal seguro y periódicamente; si hay una versión verificable, muestra un aviso discreto que permite entrar en Ajustes o aplazar. El panel de Ajustes muestra las versiones, notas oficiales, tamaño, progreso real, cancelación y reintento. Antes de pedir confirmación al instalador de Android, verifica SHA-256, paquete, versión y firma existente. No descarga automáticamente ni interrumpe la radio.
+
+Consulta [ACTUALIZACIONES.md](docs/ACTUALIZACIONES.md) para el flujo de firma estable, protección de la radio y migración desde APK debug anteriores. El mantenedor es Nicolás Rivas (KoalaSan); se conservan las autorías y licencias originales.
 
 ## Informes de fallos
 

@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -179,6 +180,9 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         mutableStateOf(options.carOnStart || orientation == Configuration.ORIENTATION_LANDSCAPE)
     }
     val activity = context.ondaraActivity()
+    var startupUpdateChecked by rememberSaveable { mutableStateOf(false) }
+    val availableUpdate by GitHubUpdates.available.collectAsState()
+    var deferredUpdate by rememberSaveable { mutableStateOf<String?>(null) }
     var handledUpdateRequest by rememberSaveable { mutableIntStateOf(0) }
     SideEffect {
         UpdateInterlock.carModeActive = car
@@ -196,7 +200,10 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
     LaunchedEffect(car, radio.active, radio.scanning, opening, recording, online.phase) {
         if (!car && !radio.active && !radio.scanning && !opening && !recording && online.phase == OnlinePhase.Idle) {
             model.awaitRestore()
-            GitHubUpdates.checkIfDue(context)
+            if (model.canCheckUpdates(carModeOverride = car)) {
+                GitHubUpdates.checkIfDue(context, force = !startupUpdateChecked)
+                startupUpdateChecked = true
+            }
         }
     }
     var previousOrientation by rememberSaveable { mutableIntStateOf(orientation) }
@@ -262,7 +269,7 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         reportReady = true
     }
     val reportAllowed = rememberCrashReportAllowed(
-        monitor = recoveredCrash != null || page == Page.Settings || reportReviewOpen,
+        monitor = recoveredCrash != null || page == Page.Settings || reportReviewOpen || availableUpdate != null,
         ready = reportReady, car = car, radioActive = radio.active, scanning = radio.scanning,
         recording = recording, opening = opening,
         onlineIdle = online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed,
@@ -384,6 +391,14 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (CrashReportPolicy.shouldPrompt(recoveredCrash, reviewedCrash, deferredCrash, reportAllowed)) {
                 CrashRecoveryBanner(::openCrashReview, { deferredCrash = recoveredCrash?.event ?: 0L }, ::discardCrash)
+            }
+            if (reportAllowed && page != Page.Settings && !reportReviewOpen &&
+                !CrashReportPolicy.shouldPrompt(recoveredCrash, reviewedCrash, deferredCrash, reportAllowed)) {
+                availableUpdate?.takeIf { it != deferredUpdate }?.let { version ->
+                    UpdateAvailableBanner(version, open = {
+                        if (model.canCheckUpdates(carModeOverride = car)) page = Page.Settings
+                    }, later = { deferredUpdate = version })
+                }
             }
             if (demo && !showOnline) {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
@@ -1140,15 +1155,45 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
     val online by model.online.collectAsState()
     val recording by model.recordingActive.collectAsState()
     val opening by model.playingJob.collectAsState()
-    val availableUpdate by GitHubUpdates.available.collectAsState()
-    val safeUpdate = !carMode && !usb.active && !usb.scanning && !current.active && !current.scanning &&
-        !recording && !opening && (online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed)
+    val updatePanel by GitHubUpdates.panel.collectAsState()
+    val safeUpdate = rememberCrashReportAllowed(monitor = !carMode, ready = true, car = carMode,
+        radioActive = usb.active || current.active, scanning = usb.scanning || current.scanning,
+        recording = recording, opening = opening,
+        onlineIdle = online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed,
+        checkNow = activity::safeForUpdate)
+    val safely = { action: () -> Unit ->
+        if (activity.safeForUpdate()) action()
+        else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show()
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (!carMode) {
+            SettingsCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Image(painterResource(R.drawable.ondarafm_nocturne_art), null, Modifier.size(72.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.ota_maintainer), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Text(stringResource(R.string.ota_settings_description), style = MaterialTheme.typography.bodyMedium)
+            }
+            SettingsCard {
+                UpdatePanel(updatePanel, BuildConfig.VERSION_NAME, safeUpdate,
+                    check = { safely { GitHubUpdates.checkNow(activity, activity::safeForUpdate) } },
+                    download = { update -> safely { GitHubUpdates.download(activity, update, activity::safeForUpdate) } },
+                    cancel = GitHubUpdates::cancel,
+                    install = { update -> safely { GitHubUpdates.install(activity, update, activity::safeForUpdate) } },
+                    notifications = { safely(requestUpdates) })
+            }
+        }
         SettingsCard {
+            Text(stringResource(R.string.ota_radio_section), style = MaterialTheme.typography.titleMedium)
             Choices(R.string.region, listOf(R.string.europe, R.string.americas, R.string.japan), options.region, model::region)
         }
         SettingsCard {
+            Text(stringResource(R.string.ota_appearance_section), style = MaterialTheme.typography.titleMedium)
             ThemeChoices(options.theme) { model.option(Settings.theme, it) }
             Choices(R.string.clock, listOf(R.string.clock_system, R.string.clock_24, R.string.clock_12), options.clock) {
                 model.option(Settings.clock, it)
@@ -1175,28 +1220,22 @@ private fun SettingsScreen(options: Options, timer: Int, demo: Boolean, model: R
                 OutlinedButton(onClick = csv) { Text(stringResource(R.string.export_csv)) }
             }
         }
-        SettingsCard {
+        if (carMode) SettingsCard {
             Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.updates_source, GitHubUpdates.repository),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.update_installed, BuildConfig.VERSION_NAME))
-            availableUpdate?.let { Text(stringResource(R.string.update_notification_text, it)) }
-            if (!safeUpdate) Text(stringResource(R.string.update_guard), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = safeUpdate, onClick = { if (activity.safeForUpdate()) requestUpdates()
-                    else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show() }) {
-                    Text(stringResource(R.string.enable_update_notifications))
-                }
-                OutlinedButton(enabled = safeUpdate, onClick = {
-                    if (activity.safeForUpdate()) GitHubUpdates.checkNow(activity, activity::safeForUpdate)
-                    else Toast.makeText(context, R.string.update_guard, Toast.LENGTH_SHORT).show()
-                }) { Text(stringResource(R.string.check_updates)) }
-            }
+            Text(stringResource(R.string.update_guard), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!carMode && onReport != null) SettingsCard {
             Text(stringResource(R.string.crash_report_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.crash_settings_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(enabled = safeUpdate, onClick = onReport) { Text(stringResource(R.string.crash_review)) }
+        }
+        if (!carMode) SettingsCard {
+            Text(stringResource(R.string.ota_about_section), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ota_about_credits), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,
+                "https://github.com/KoalaSan/OndaraFM/blob/main/docs/AVISOS.md".toUri())) } }) {
+                Text(stringResource(R.string.ota_license_link))
+            }
         }
         if (model.hasDemo) Toggle(R.string.demo_mode, demo, model::switchDemo)
     }

@@ -15,9 +15,9 @@ internal object UpdatePolicy {
     private val apkPattern = Regex("[A-Za-z0-9._-]+\\.apk")
 
     data class Asset(val name: String, val state: String, val url: String, val size: Long, val digest: String?)
-    data class Release(val tag: String, val draft: Boolean, val prerelease: Boolean, val assets: List<Asset>)
+    data class Release(val tag: String, val draft: Boolean, val prerelease: Boolean, val assets: List<Asset>, val notes: String = "")
     data class Metadata(val pkg: String, val code: Long, val name: String, val apkName: String, val sha: String)
-    data class Update(val code: Long, val name: String, val url: String, val size: Long, val sha: String)
+    data class Update(val code: Long, val name: String, val url: String, val size: Long, val sha: String, val notes: String = "")
 
     fun allowedUrl(url: URL): Boolean = url.protocol == "https" && url.userInfo == null &&
         url.port in listOf(-1, 443) && url.host.lowercase(Locale.ROOT) in hosts
@@ -50,8 +50,11 @@ internal object UpdatePolicy {
         val apk = release.assets.singleOrNull { it.name == metadata.apkName } ?: return null
         if (apk.state != "uploaded" || apk.url != base + metadata.apkName || apk.size !in 1..APK_LIMIT ||
             !validDigest(apk.digest) || !matchesDigest(metadata.sha, apk.digest)) return null
-        return Update(metadata.code, metadata.name, apk.url, apk.size, metadata.sha)
+        return Update(metadata.code, metadata.name, apk.url, apk.size, metadata.sha, release.notes.take(6000))
     }
+
+    fun percent(received: Long, total: Long): Int = if (total <= 0L) 0 else
+        (received.coerceIn(0L, total).toDouble() / total * 100).toInt().coerceIn(0, 100)
 
     fun safeForUpdate(car: Boolean, serviceActive: Boolean, startPending: Boolean, antennaActive: Boolean,
         scanning: Boolean, connecting: Boolean, recording: Boolean, onlineSession: Boolean, operationActive: Boolean): Boolean =
