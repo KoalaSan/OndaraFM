@@ -97,8 +97,10 @@ class RadioModel(private val app: Context, private val demoBackend: FmBackend?) 
         }
     }
 
-    fun canCheckUpdates(): Boolean = UpdatePolicy.safeForUpdate(
-        car = UpdateInterlock.carModeActive,
+    // A Compose report knows the current car state before its SideEffect synchronizes the process interlock.
+    // Other callers intentionally retain the process-wide car flag.
+    fun canCheckUpdates(carModeOverride: Boolean? = null): Boolean = UpdatePolicy.safeForUpdate(
+        car = carModeOverride ?: UpdateInterlock.carModeActive,
         serviceActive = UpdateInterlock.serviceActive(),
         startPending = UpdateInterlock.startPending(),
         antennaActive = current.value.active || usb.state.value.active || backend.state.value.active,
