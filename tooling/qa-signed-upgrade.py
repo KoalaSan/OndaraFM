@@ -53,10 +53,17 @@ def swipe():
     adb("shell","input","swipe",str(w//2),str(int(h*.72)),str(w//2),str(int(h*.35)),"420")
     time.sleep(1)
 def open_normal():
-    try:
-        n=visible(["Exit car mode","Salir del modo coche"])
-        if n is not None: tap(n);time.sleep(3)
-    except (RuntimeError,ET.ParseError): pass
+    # First launch of the released car dashboard can trigger Android\'s immersive-mode education.
+    for _ in range(5):
+        n=visible(["Got it","Entendido","Don’t allow","Don\'t allow","No permitir"])
+        if n is not None and n.get("package") != PKG:
+            tap(n); continue
+        n=visible(["Exit car mode","Salir del modo coche","Salir del modo auto"])
+        if n is not None: tap(n);time.sleep(3);continue
+        n=visible(["Settings","Ajustes"])
+        if n is not None: return
+        time.sleep(2)
+    raise RuntimeError("Unable to reach normal app navigation")
 def find_switch(label):
     for _ in range(7):
         n=visible(label,desc=True,require_switch=True)
