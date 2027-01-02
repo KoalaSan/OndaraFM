@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.*
 import org.junit.Rule
@@ -56,5 +57,29 @@ class UpdatePanelDeviceTest {
         compose.runOnIdle { allowed.value = true }
         compose.onNodeWithTag("ota-install").performScrollTo().performClick()
         assertEquals(1, installs.get())
+    }
+}
+
+/** Real entry point: a fresh app may boot in car mode; leave it deliberately before opening Settings. */
+@RunWith(AndroidJUnit4::class)
+class UpdateSettingsEntryDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun normalSettingsShowsNewPanelAfterLeavingCar() {
+        val exit = compose.activity.getString(R.string.exit_car)
+        val settings = compose.activity.getString(R.string.settings)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(exit).fetchSemanticsNodes().isNotEmpty() ||
+                compose.onAllNodesWithText(settings).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (compose.onAllNodesWithText(exit).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onAllNodesWithText(exit).onFirst().performClick()
+        }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(settings).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText(settings).onFirst().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ota-panel").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ota-panel").assertExists()
+        compose.onNodeWithTag("ota-check").assertExists()
+        compose.onNodeWithTag("ota-install").assertDoesNotExist()
     }
 }
