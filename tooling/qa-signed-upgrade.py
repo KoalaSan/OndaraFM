@@ -88,7 +88,8 @@ adb("shell","svc","data","disable")
 # This run isolates the synthetic crash path from fragile settings navigation.
 print(adb("install","candidate/OndaraFM-0.4.21.apk"),flush=True)
 assert "versionName=0.4.21" in version()
-launch(); open_normal()
+launch()
+# Capture must work in any UI mode; no UI interaction needed to induce the synthetic exception.
 old_pid=adb("shell","pidof",PKG)
 assert old_pid
 # Crash logs on this dedicated clean AVD contain only our synthetic test, never a user device log.
