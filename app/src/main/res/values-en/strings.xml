@@ -155,4 +155,15 @@
     <string name="update_permission_title">Allow installation</string>
     <string name="update_permission_body">Android needs permission for Ondara FM to install updates. Return to Settings → Check for update with radio stopped.</string>
     <string name="update_open_settings">Open settings</string>
+    <string name="crash_recovery_title">The app closed unexpectedly</string>
+    <string name="crash_recovery_body">A local technical report is available. You can review it when you are somewhere safe.</string>
+    <string name="crash_review">Review report</string>
+    <string name="crash_later">Later</string>
+    <string name="crash_discard">Discard report</string>
+    <string name="crash_report_title">Report a problem</string>
+    <string name="crash_report_privacy">This report contains only filtered technical details. Nothing is sent automatically. Share the text or open an editable GitHub issue draft. If you publish there, the report may be public: do not add private information.</string>
+    <string name="crash_share">Share text</string>
+    <string name="crash_github">Open GitHub draft</string>
+    <string name="crash_open_failed">Could not open the selected option. The report is still saved.</string>
+    <string name="crash_settings_body">Review technical details before sending a report. Crash records are kept privately for up to seven days.</string>
 </resources>

@@ -24,6 +24,7 @@ class OndaraApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReports.install(this)
         GitHubUpdates.schedule(this)
     }
 }

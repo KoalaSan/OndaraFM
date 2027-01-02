@@ -30,3 +30,9 @@ Las releases se publican en [KoalaSan/OndaraFM](https://github.com/KoalaSan/Onda
 ## Actualizaciones desde GitHub
 
 La rama de mejora propone un actualizador integrado y verificable. Consulta [ACTUALIZACIONES.md](docs/ACTUALIZACIONES.md) para el flujo de firma estable, protección de la radio y migración desde APK debug anteriores.
+
+## Informes de fallos
+
+Ondara FM registra localmente el último cierre inesperado causado por una excepción JVM/Kotlin no controlada, con tipo, versión, API Android y un máximo de ocho marcos de código filtrados. No guarda mensajes de excepción, causas, nombres de hilos, rutas, emisoras, grabaciones, Logcat ni identificadores personales. El registro queda en preferencias privadas, se ofrece durante un máximo de siete días y puede descartarse. No se envía en segundo plano.
+
+Al volver a abrir la app con la radio detenida y fuera del modo coche, aparece un aviso discreto para revisar, aplazar o descartar el diagnóstico. En **Ajustes → Reportar un problema** puede revisarse también manualmente. El informe puede compartirse como texto o abrir un borrador editable en GitHub; la publicación es decisión del usuario y puede ser pública. La app conserva el manejador normal de Android. Los cierres nativos, ANR y finalizaciones por el sistema no se registran como excepciones de este mecanismo; no se deben confundir con un cierre inesperado confirmado.
