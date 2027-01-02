@@ -111,11 +111,24 @@ print("Confirmed in-place 0.4.20 -> 0.4.21; install identity and two settings pe
 adb("shell","input","keyevent","KEYCODE_BACK")
 old_pid=adb("shell","pidof",PKG)
 assert old_pid
+# Crash logs on this dedicated clean AVD contain only our synthetic test, never a user device log.
+adb("logcat","-c","-b","crash",check=False)
 print(adb("shell","am","crash","--user","0",PKG),flush=True)
 for _ in range(30):
     if old_pid!=adb("shell","pidof",PKG,check=False): break
     time.sleep(1)
 else: raise RuntimeError("Synthetic Java crash did not terminate old process")
+crashlog=adb("logcat","-d","-b","crash",check=False)
+(ART/"synthetic-crash-log.txt").write_text(crashlog)
+print("Synthetic Android crash log:",crashlog,flush=True)
+# Query only test-created local storage on the disposable Google APIs AVD.
+root_reply=adb("root",check=False)
+print("Test-only adb root:",root_reply,flush=True)
+adb("wait-for-device")
+record_path="/data/user/0/"+PKG+"/shared_prefs/ondara_crash_v1.xml"
+record=adb("shell","cat",record_path,check=False)
+(ART/"synthetic-crash-preference.xml").write_text(record)
+print("Crash snapshot after process termination:",record,flush=True)
 try:
     n=visible(["Close app","Cerrar aplicación"])
     if n is not None: tap(n)
