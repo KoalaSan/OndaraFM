@@ -75,4 +75,30 @@ class CrashReportPolicyTest {
         assertTrue(report.contains("0.4.20 (29)"))
         assertFalse(report.contains("Crash:"))
     }
+
+    @Test fun persistedAndroidXmlTrailingIndentationDoesNotEraseRealCrash() {
+        // Exact synthetic Android 15 crash record captured after the uncaught handler and process death
+        // in QA run 53295508357; the SharedPreferences XML added four trailing spaces after &#10;.
+        val raw = """
+            v1
+            1798891967996|0.4.21|30|35|android.app.RemoteServiceException${'$'}CrashedByAdbException
+            android.app.ActivityThread|throwRemoteServiceException|2257
+            android.app.ActivityThread|-${'$'}${'$'}Nest${'$'}mthrowRemoteServiceException|0
+            android.app.ActivityThread${'$'}H|handleMessage|2557
+            android.os.Handler|dispatchMessage|107
+            android.os.Looper|loopOnce|232
+            android.os.Looper|loop|317
+            android.app.ActivityThread|main|8705
+            java.lang.reflect.Method|invoke|-1
+        """.trimIndent()
+        val snapshot = requireNotNull(CrashReportPolicy.decode(raw + "\n    "))
+        assertEquals(8, snapshot.frames.size)
+        assertEquals("android.app.RemoteServiceException\$CrashedByAdbException", snapshot.kind)
+        assertEquals(-1, snapshot.frames.last().line)
+        assertEquals(raw, CrashReportPolicy.encode(snapshot))
+        assertEquals(snapshot, CrashReportPolicy.decode(raw + "\r\n\t "))
+        assertNull(CrashReportPolicy.decode(raw + "\n    not-a-valid-frame"))
+        assertNull(CrashReportPolicy.decode(raw.replace("invoke|-1", "invoke | -1") + "\n    "))
+        assertNull(CrashReportPolicy.decode(raw.replace("android.os.Handler", "external.BadClass") + "\n    "))
+    }
 }

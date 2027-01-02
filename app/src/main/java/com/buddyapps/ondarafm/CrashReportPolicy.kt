@@ -30,14 +30,16 @@ internal object CrashReportPolicy {
 
     fun encode(snapshot: Snapshot): String = buildString {
         appendLine("v1")
-        appendLine(listOf(snapshot.event, snapshot.version, snapshot.code, snapshot.api, snapshot.kind).joinToString("|"))
-        snapshot.frames.take(MAX_FRAMES).forEach { appendLine("${it.owner}|${it.method}|${it.line}") }
+        append(listOf(snapshot.event, snapshot.version, snapshot.code, snapshot.api, snapshot.kind).joinToString("|"))
+        snapshot.frames.take(MAX_FRAMES).forEach { append("\n${it.owner}|${it.method}|${it.line}") }
     }
 
     /** Validate even preference contents before showing or sharing them. */
     fun decode(raw: String?): Snapshot? {
         if (raw == null || raw.length > MAX_RECORD) return null
-        val lines = raw.trimEnd('\n').split('\n')
+        // Android's XML serializer can append indentation after an encoded final newline.
+        // Accept only trailing ASCII XML whitespace from old records; every actual field is still validated.
+        val lines = raw.trimEnd { it == '\n' || it == '\r' || it == ' ' || it == '\t' }.split('\n')
         if (lines.size !in 2..(2 + MAX_FRAMES) || lines[0] != "v1") return null
         val fields = lines[1].split('|')
         if (fields.size != 5) return null
