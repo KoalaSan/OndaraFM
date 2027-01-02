@@ -18,9 +18,42 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
+/**
+ * The radio/update interlock also contains ordinary Job/atomic state, not observable Compose State.
+ * Re-evaluate that guard only while a crash banner or settings report is relevant and the observable
+ * UI states are idle. A car/radio transition closes the gate immediately, while an operation finishing
+ * can reopen it without requiring any incidental recomposition. Actions still re-check the live guard.
+ */
+@Composable
+internal fun rememberCrashReportAllowed(
+    monitor: Boolean, ready: Boolean, car: Boolean, radioActive: Boolean,
+    scanning: Boolean, recording: Boolean, opening: Boolean, onlineIdle: Boolean,
+    checkNow: () -> Boolean,
+): Boolean {
+    val eligible = monitor && ready && !car && !radioActive && !scanning &&
+        !recording && !opening && onlineIdle
+    val currentCheck by rememberUpdatedState(checkNow)
+    var sampledSafe by remember(eligible) { mutableStateOf(false) }
+    LaunchedEffect(eligible) {
+        if (!eligible) return@LaunchedEffect
+        while (true) {
+            sampledSafe = currentCheck()
+            delay(250)
+        }
+    }
+    return eligible && sampledSafe
+}
 
 /** Non-modal recovery notice. The parent only renders this when not listening or driving. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -261,12 +261,16 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         model.awaitRestore()
         reportReady = true
     }
-    val reportAllowed = reportReady && !car && !radio.active && !radio.scanning && !recording &&
-        !opening && (online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed) &&
-        model.canCheckUpdates()
+    val reportAllowed = rememberCrashReportAllowed(
+        monitor = recoveredCrash != null || page == Page.Settings || reportReviewOpen,
+        ready = reportReady, car = car, radioActive = radio.active, scanning = radio.scanning,
+        recording = recording, opening = opening,
+        onlineIdle = online.phase == OnlinePhase.Idle || online.phase == OnlinePhase.Failed,
+        checkNow = { model.canCheckUpdates(carModeOverride = car) },
+    )
     LaunchedEffect(reportAllowed) { if (!reportAllowed) reportReviewOpen = false }
     fun openCrashReview() {
-        if (reportAllowed && model.canCheckUpdates()) reportReviewOpen = true
+        if (reportAllowed && model.canCheckUpdates(carModeOverride = car)) reportReviewOpen = true
     }
     fun discardCrash() {
         recoveredCrash?.let { CrashReports.discard(context, it.event) }
@@ -274,7 +278,7 @@ private fun OndaraApp(model: RadioModel, options: Options, updateRequest: Int) {
         reportReviewOpen = false
     }
     fun launchCrashReport(toGitHub: Boolean) {
-        if (!reportAllowed || !model.canCheckUpdates()) return
+        if (!reportAllowed || !model.canCheckUpdates(carModeOverride = car)) return
         val snapshot = recoveredCrash
         val body = CrashReports.text(context, snapshot)
         val launched = runCatching {

@@ -59,7 +59,7 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-          ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.buddyapps.ondarafm.CrashReportsDeviceTest
+          ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.buddyapps.ondarafm.CrashReportsDeviceTest,com.buddyapps.ondarafm.CrashReportGateDeviceTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
