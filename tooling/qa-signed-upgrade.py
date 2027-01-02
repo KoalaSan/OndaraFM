@@ -84,10 +84,10 @@ launch(); open_normal()
 press(["Settings","Ajustes"])
 car_labels=["Always open in car mode","Abrir siempre en modo coche"]
 keep_labels=["Keep screen on","Mantener pantalla encendida"]
-n=find_switch(car_labels); assert n.get("checked")=="true",n.attrib
-tap(n); assert switch_checked(car_labels)=="false"
 n=find_switch(keep_labels); assert n.get("checked")=="false",n.attrib
 tap(n); assert switch_checked(keep_labels)=="true"
+n=find_switch(car_labels); assert n.get("checked")=="true",n.attrib
+tap(n); assert switch_checked(car_labels)=="false"
 screenshot("01-old-preferences")
 time.sleep(2)
 adb("shell","am","force-stop",PKG)
