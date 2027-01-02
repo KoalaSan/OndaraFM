@@ -5,6 +5,8 @@ on:
       - '.github/workflows/crash-instrumentation.yml'
       - 'app/src/androidTest/**'
       - 'app/src/main/java/com/buddyapps/ondarafm/Crash*.kt'
+      - 'app/src/main/java/com/buddyapps/ondarafm/GitHubUpdates.kt'
+      - 'app/src/main/java/com/buddyapps/ondarafm/Update*.kt'
       - 'app/src/main/java/com/buddyapps/ondarafm/MainActivity.kt'
       - 'app/src/main/java/com/buddyapps/ondarafm/RadioModel.kt'
       - 'app/build.gradle.kts'
@@ -39,7 +41,7 @@ jobs:
           ndk="$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64"
           CC="$ndk/bin/clang" radio/native/build.sh radio/native/upstream "$ndk/sysroot" arm64-v8a
           CC="$ndk/bin/clang" radio/native/build.sh radio/native/upstream "$ndk/sysroot" x86_64
-      - name: Run crash instrumented tests on API 35
+      - name: Run crash and OTA panel instrumented tests on API 35
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
@@ -59,7 +61,7 @@ jobs:
           done
           test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
           adb shell input keyevent 82
-          ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.buddyapps.ondarafm.CrashReportsDeviceTest,com.buddyapps.ondarafm.CrashReportGateDeviceTest
+          ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.buddyapps.ondarafm.CrashReportsDeviceTest,com.buddyapps.ondarafm.CrashReportGateDeviceTest,com.buddyapps.ondarafm.UpdatePanelDeviceTest
           # Explicitly exercise a disk round trip across two separate app processes.
           adb install -r app/build/outputs/apk/debug/app-debug.apk
           adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
