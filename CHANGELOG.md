@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.4.21
+
+- Captura local de cierres inesperados JVM/Kotlin con datos técnicos filtrados y retención máxima de siete días.
+- Aviso al volver a abrir la app fuera del modo coche y con la radio detenida; permite revisar, aplazar o descartar el diagnóstico.
+- En Ajustes se puede revisar un informe, compartirlo o abrir un borrador de GitHub. No se envían datos automáticamente.
+- Se mantiene la configuración de radio, los permisos, el identificador de instalación y el sistema de actualizaciones.
+- Verificación automatizada: pruebas unitarias y de recuperación de informes en un emulador Android 15 (API 35).
+
 ## 0.4.18 debug
 
 - El modo radio solicita foco de audio exclusivo para evitar que la música de otras aplicaciones se mezcle durante la escucha.
