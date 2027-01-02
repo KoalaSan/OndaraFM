@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 0.4.22
+
+- Ajustes Material 3: identidad, versión, mantenedor y acceso a los avisos originales.
+- Aviso de nueva versión al abrir en modo normal y seguro, con opción de aplazar.
+- Panel OTA: versión instalada/disponible, notas oficiales, tamaño, progreso en bytes y porcentaje real; cancelar, reintentar y verificar antes de solicitar instalación.
+- Conserva las restricciones durante uso de radio, grabación, conexiones, operaciones y modo coche; descarga e instalación siempre voluntarias. No cambia el motor FM ni los datos existentes.
+
 ## 0.4.21
 
 - Captura local de cierres inesperados JVM/Kotlin con datos técnicos filtrados y retención máxima de siete días.

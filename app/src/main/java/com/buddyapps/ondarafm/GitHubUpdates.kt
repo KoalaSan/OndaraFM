@@ -36,6 +36,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /** Conservatively guard updates during startup, active radio/recording and car mode. */
 internal object UpdateInterlock {
@@ -66,6 +67,9 @@ internal object GitHubUpdates {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _available = MutableStateFlow<String?>(null)
     val available = _available.asStateFlow()
+    private val _panel = MutableStateFlow<UpdatePanelState>(UpdatePanelState.Idle)
+    val panel = _panel.asStateFlow()
+    private val cancelDownload = AtomicReference<AtomicBoolean?>(null)
     val repository: String get() = UpdatePolicy.REPOSITORY
 
     fun schedule(context: Context) {
@@ -94,6 +98,9 @@ internal object GitHubUpdates {
             val update = resolve(app, { app.canCheckUpdates() && SystemClock.elapsedRealtime() < deadline }, deadline)
             if (!app.canCheckUpdates()) return
             _available.value = update?.name
+            if (_panel.value is UpdatePanelState.Idle || _panel.value is UpdatePanelState.Current || _panel.value is UpdatePanelState.Available) {
+                _panel.value = update?.let { UpdatePanelState.Available(it) } ?: UpdatePanelState.Current
+            }
             prefs.edit().putLong(LAST_CHECK, now).apply()
             if (update != null && prefs.getLong(NOTIFIED_TAG, -1) != update.code && notifyUpdate(app, update)) {
                 prefs.edit().putLong(NOTIFIED_TAG, update.code).apply()
@@ -109,31 +116,23 @@ internal object GitHubUpdates {
             message(activity, safe, R.string.update_wait_title, R.string.update_wait_body)
             return
         }
+        _panel.value = UpdatePanelState.Checking
         scope.launch {
-            val result = try { Result.success(resolve(activity.applicationContext, safe)) }
-            catch (e: Exception) { Result.failure(e) }
-            finally { busy.set(false) }
-            if (!safe()) return@launch
-            result.fold(onSuccess = { update ->
-                _available.value = update?.name
-                activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putLong(LAST_CHECK, System.currentTimeMillis()).apply()
-                if (update == null) {
-                    ui(activity, safe) { message(activity, safe, R.string.update_none_title, R.string.update_none_body) }
-                } else {
-                    ui(activity, safe) {
-                        guardedDialog(activity, safe, AlertDialog.Builder(activity)
-                            .setTitle(R.string.update_notification_title)
-                            .setMessage(activity.getString(R.string.update_download_prompt, update.name))
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(R.string.update_download) { _, _ -> if (safe()) download(activity, update, safe) })
-                    }
-                }
-            }, onFailure = {
-                ui(activity, safe) { message(activity, safe, R.string.update_check_failed_title, R.string.update_check_failed_body) }
-            })
+            try {
+                val update = resolve(activity.applicationContext, safe)
+                if (safe()) {
+                    _available.value = update?.name
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                        .putLong(LAST_CHECK, System.currentTimeMillis()).apply()
+                    _panel.value = update?.let { UpdatePanelState.Available(it) } ?: UpdatePanelState.Current
+                } else _panel.value = UpdatePanelState.Idle
+            } catch (_: Exception) {
+                _panel.value = if (safe()) UpdatePanelState.CheckFailed else UpdatePanelState.Idle
+            } finally { busy.set(false) }
         }
     }
+
+    fun cancel() { cancelDownload.get()?.set(true) }
 
     private fun open(url: URL, safe: () -> Boolean, deadline: Long? = null): HttpURLConnection {
         var next = url
@@ -180,7 +179,7 @@ internal object GitHubUpdates {
                 val a = assets.getJSONObject(i)
                 UpdatePolicy.Asset(a.getString("name"), a.optString("state"), a.getString("browser_download_url"),
                     a.getLong("size"), if (a.has("digest") && !a.isNull("digest")) a.getString("digest") else null)
-            })
+            }, json.optString("body").take(6000))
     }
 
     private fun resolve(context: Context, safe: () -> Boolean, deadline: Long? = null): UpdatePolicy.Update? {
@@ -197,19 +196,20 @@ internal object GitHubUpdates {
         return UpdatePolicy.resolve(release, metadata, context.packageName, installed(context).longVersionCode)
     }
 
-    private fun download(activity: MainActivity, update: UpdatePolicy.Update, safe: () -> Boolean) {
+    private fun apkFile(context: Context, update: UpdatePolicy.Update): File =
+        File(File(context.cacheDir, "suite-updates"), "ondara-update-${update.code}.apk")
+
+    fun download(activity: MainActivity, update: UpdatePolicy.Update, safe: () -> Boolean) {
         if (!safe() || !busy.compareAndSet(false, true)) return
         val cancelled = AtomicBoolean(false)
+        cancelDownload.set(cancelled)
         val active = { safe() && !cancelled.get() }
-        val progress = guardedDialog(activity, active, AlertDialog.Builder(activity)
-            .setTitle(R.string.update_downloading_title).setMessage(R.string.update_downloading_body)
-            .setNegativeButton(android.R.string.cancel) { _, _ -> cancelled.set(true) }
-            .setOnCancelListener { cancelled.set(true) }, onUnsafe = { cancelled.set(true) }) ?: run { busy.set(false); return }
+        _panel.value = UpdatePanelState.Downloading(update, 0)
         scope.launch {
             val directory = File(activity.cacheDir, "suite-updates").apply { mkdirs() }
-            val apk = File(directory, "ondara-update-${update.code}.apk")
+            val apk = apkFile(activity, update)
             val pending = File(directory, "ondara-update-${update.code}.part")
-            val result = try {
+            try {
                 directory.listFiles()?.filter { it.name != apk.name && it.name != pending.name }?.forEach { it.delete() }
                 require(active())
                 if (!apk.isFile || apk.length() != update.size || sha(apk) != update.sha) {
@@ -220,32 +220,36 @@ internal object GitHubUpdates {
                         c.inputStream.use { input -> pending.outputStream().use { out ->
                             val buffer = ByteArray(64 * 1024)
                             var total = 0L
+                            var lastProgress = 0L
                             var n: Int
                             while (input.read(buffer).also { n = it } != -1) {
                                 total += n
                                 require(active() && total <= update.size && total <= UpdatePolicy.APK_LIMIT)
                                 out.write(buffer, 0, n)
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastProgress >= 120 || total == update.size) {
+                                    _panel.value = UpdatePanelState.Downloading(update, total)
+                                    lastProgress = now
+                                }
                             }
                             require(total == update.size)
                         } }
                     } finally { c.disconnect() }
-                    require(active() && sha(pending) == update.sha && pending.renameTo(apk))
+                    require(active())
+                    _panel.value = UpdatePanelState.Verifying(update)
+                    require(sha(pending) == update.sha && active() && pending.renameTo(apk))
                 }
                 require(active())
+                _panel.value = UpdatePanelState.Verifying(update)
                 verify(activity, apk, update)
-                true
+                require(active())
+                _panel.value = UpdatePanelState.Ready(update)
             } catch (_: Exception) {
                 pending.delete(); apk.delete()
-                false
-            } finally { busy.set(false) }
-            activity.runOnUiThread {
-                progress.dismiss()
-                if (!active()) return@runOnUiThread
-                if (result) guardedDialog(activity, safe, AlertDialog.Builder(activity)
-                    .setTitle(R.string.update_verified_title).setMessage(R.string.update_verified_body)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.update_install) { _, _ -> if (safe()) install(activity, apk, update, safe) })
-                else message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body)
+                _panel.value = if (active()) UpdatePanelState.DownloadFailed(update) else UpdatePanelState.Cancelled(update)
+            } finally {
+                cancelDownload.compareAndSet(cancelled, null)
+                busy.set(false)
             }
         }
     }
@@ -276,7 +280,8 @@ internal object GitHubUpdates {
     }
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    private fun install(activity: MainActivity, apk: File, update: UpdatePolicy.Update, safe: () -> Boolean) {
+    fun install(activity: MainActivity, update: UpdatePolicy.Update, safe: () -> Boolean) {
+        val apk = apkFile(activity, update)
         if (!safe()) return
         if (!activity.packageManager.canRequestPackageInstalls()) {
             guardedDialog(activity, safe, AlertDialog.Builder(activity).setTitle(R.string.update_permission_title)
@@ -291,16 +296,19 @@ internal object GitHubUpdates {
         scope.launch {
             try {
                 require(safe())
+                _panel.value = UpdatePanelState.Verifying(update)
                 verify(activity, apk, update)
+                require(safe())
+                _panel.value = UpdatePanelState.Ready(update)
                 ui(activity, safe) {
                     try {
                         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.suiteupdates", apk)
                         activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                    } catch (_: Exception) { message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body) }
+                    } catch (_: Exception) { _panel.value = UpdatePanelState.DownloadFailed(update) }
                 }
             } catch (_: Exception) {
-                ui(activity, safe) { message(activity, safe, R.string.update_rejected_title, R.string.update_rejected_body) }
+                _panel.value = if (safe()) UpdatePanelState.DownloadFailed(update) else UpdatePanelState.Cancelled(update)
             } finally { busy.set(false) }
         }
     }

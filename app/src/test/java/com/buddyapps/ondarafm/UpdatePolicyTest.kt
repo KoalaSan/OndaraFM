@@ -22,6 +22,19 @@ class UpdatePolicyTest {
         assertEquals(29L, update.code)
     }
 
+    @Test fun releaseNotesAreBoundedPlainTextAndProgressIsBasedOnActualBytes() {
+        val notes = "Nueva versión\n" + "x".repeat(9000)
+        val accepted = resolve(release.copy(notes = notes))!!
+        assertEquals(notes.take(6000), accepted.notes)
+        assertEquals(0, UpdatePolicy.percent(0L, 400L))
+        assertEquals(25, UpdatePolicy.percent(100L, 400L))
+        assertEquals(99, UpdatePolicy.percent(399L, 400L))
+        assertEquals(100, UpdatePolicy.percent(400L, 400L))
+        assertEquals(100, UpdatePolicy.percent(900L, 400L))
+        assertEquals(0, UpdatePolicy.percent(-2L, 400L))
+        assertEquals(0, UpdatePolicy.percent(100L, 0L))
+    }
+
     @Test fun legacyMetadataMissingOrDuplicatedRejected() {
         assertNull(resolve(release.copy(assets = listOf(apk))))
         assertNull(resolve(release.copy(assets = listOf(manifest, manifest, apk))))

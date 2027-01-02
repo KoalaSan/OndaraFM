@@ -166,4 +166,21 @@
     <string name="crash_github">Open GitHub draft</string>
     <string name="crash_open_failed">Could not open the selected option. The report is still saved.</string>
     <string name="crash_settings_body">Review technical details before sending a report. Crash records are kept privately for up to seven days.</string>
+    <string name="ota_installed_label">Installed</string>
+    <string name="ota_available_label">Available</string>
+    <string name="ota_release_notes">What\'s new</string>
+    <string name="ota_no_notes">No release notes were published.</string>
+    <string name="ota_asset_size">Download size: %1$s</string>
+    <string name="ota_manual_body">Choose when to check, download and install. Updates never download automatically.</string>
+    <string name="ota_retry">Retry</string>
+    <string name="ota_download_bytes">%1$d%% · %2$s / %3$s</string>
+    <string name="ota_cancelled">Download cancelled. You can retry when the radio is stopped.</string>
+    <string name="ota_view_update">View update</string>
+    <string name="ota_maintainer">Maintainer: Nicolás Rivas · KoalaSan</string>
+    <string name="ota_settings_description">Antenna radio, online listening and car mode. Personalize the app and manage updates.</string>
+    <string name="ota_radio_section">Reception</string>
+    <string name="ota_appearance_section">Display and preferences</string>
+    <string name="ota_about_section">About Ondara FM</string>
+    <string name="ota_about_credits">Maintained by Nicolás Rivas (KoalaSan). Original authorship, notices and licenses of librtlsdr (GPL-2.0-or-later), libusb (LGPL-2.1-or-later), AndroidX, Kotlin and kotlinx.coroutines (Apache-2.0) are preserved.</string>
+    <string name="ota_license_link">View notices and licenses</string>
 </resources>

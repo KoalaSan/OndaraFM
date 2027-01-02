@@ -166,4 +166,21 @@
     <string name="crash_github">Abrir borrador en GitHub</string>
     <string name="crash_open_failed">No se pudo abrir la opción elegida. El diagnóstico sigue guardado.</string>
     <string name="crash_settings_body">Revisa los datos técnicos antes de enviar el informe. Los cierres se guardan en privado durante un máximo de siete días.</string>
+    <string name="ota_installed_label">Instalada</string>
+    <string name="ota_available_label">Disponible</string>
+    <string name="ota_release_notes">Novedades de esta versión</string>
+    <string name="ota_no_notes">No hay notas de versión publicadas.</string>
+    <string name="ota_asset_size">Tamaño de descarga: %1$s</string>
+    <string name="ota_manual_body">Elige cuándo comprobar, descargar e instalar. No se descargan actualizaciones automáticamente.</string>
+    <string name="ota_retry">Reintentar</string>
+    <string name="ota_download_bytes">%1$d%% · %2$s / %3$s</string>
+    <string name="ota_cancelled">Descarga cancelada. Puedes reintentarlo cuando la radio esté detenida.</string>
+    <string name="ota_view_update">Ver actualización</string>
+    <string name="ota_maintainer">Mantenedor: Nicolás Rivas · KoalaSan</string>
+    <string name="ota_settings_description">Radio por antena, escucha en línea y modo coche. Personaliza la aplicación y gestiona las actualizaciones.</string>
+    <string name="ota_radio_section">Recepción</string>
+    <string name="ota_appearance_section">Pantalla y preferencias</string>
+    <string name="ota_about_section">Acerca de Ondara FM</string>
+    <string name="ota_about_credits">Mantenimiento: Nicolás Rivas (KoalaSan). Se conservan las autorías, avisos y licencias originales de librtlsdr (GPL-2.0-or-later), libusb (LGPL-2.1-or-later), AndroidX, Kotlin y kotlinx.coroutines (Apache-2.0).</string>
+    <string name="ota_license_link">Consultar avisos y licencias</string>
 </resources>

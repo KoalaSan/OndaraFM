@@ -10,8 +10,8 @@ android {
         applicationId = "es.koalasan.ondarafm"
         minSdk = 28
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.4.21"
+        versionCode = 31
+        versionName = "0.4.22"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true; buildConfig = true }
