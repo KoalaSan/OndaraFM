@@ -122,6 +122,11 @@ try:
 except (RuntimeError,ET.ParseError): pass
 launch()
 banner=["The app closed unexpectedly","La app se cerró inesperadamente"]
+# A crash may restore the last landscape configuration. The report must stay hidden while driving.
+if visible(["Exit car mode","Salir del modo coche"]) is not None:
+    assert visible(banner) is None
+    print("Confirmed crash notice stays hidden in car mode",flush=True)
+open_normal()
 wait_node(banner,wait=45); screenshot("03-crash-recovered")
 press(["Review report","Revisar informe"])
 wait_node(["Crash:","Cierre inesperado"],wait=15)
@@ -132,7 +137,7 @@ assert "Nothing is sent automatically" in xml or "No se envía nada automáticam
 screenshot("04-sanitized-report")
 press(["Discard report","Descartar diagnóstico"])
 adb("shell","am","force-stop",PKG)
-launch()
+launch(); open_normal()
 assert visible(banner) is None
 screenshot("05-discarded")
 print("Confirmed synthetic uncaught crash recovered on reopening, sanitized report and persistent discard",flush=True)
